@@ -1,11 +1,13 @@
 package com.athensgame.platform.services.impl;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 import com.athensgame.platform.entities.PreparedGame;
 import com.athensgame.platform.entities.PreparedQuestion;
+import com.athensgame.platform.exceptions.ErrorCode;
+import com.athensgame.platform.exceptions.PlatformException;
+import com.athensgame.platform.models.ApiNames;
 import com.athensgame.platform.models.PreparedCitySettings;
 import com.athensgame.platform.models.PreparedGameDetails;
 import com.athensgame.platform.models.PreparedGameSettings;
@@ -17,16 +19,13 @@ import com.athensgame.platform.repositories.PreparedGameRepository;
 import com.athensgame.platform.services.PreparedGameService;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional(readOnly = true)
 public class PreparedGameServiceImpl implements PreparedGameService {
 
-    private static final String UNAVAILABLE = "Game unavailable";
 
     private final PreparedGameRepository games;
     private final boolean production;
@@ -96,7 +95,7 @@ public class PreparedGameServiceImpl implements PreparedGameService {
     }
 
     private static String modeName(PreparedGame game) {
-        return game.mode().name().toLowerCase(Locale.ROOT);
+        return ApiNames.of(game.mode());
     }
 
     private static PreparedGameSettings settings(PreparedGame game) {
@@ -129,7 +128,7 @@ public class PreparedGameServiceImpl implements PreparedGameService {
                         .toList());
     }
 
-    private static ResponseStatusException unavailable() {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, UNAVAILABLE);
+    private static PlatformException unavailable() {
+        return new PlatformException(ErrorCode.GAME_UNAVAILABLE);
     }
 }

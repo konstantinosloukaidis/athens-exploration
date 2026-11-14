@@ -4,6 +4,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import com.athensgame.platform.exceptions.ErrorCode;
+import com.athensgame.platform.exceptions.PlatformException;
+import com.athensgame.platform.models.LobbyRules;
 import com.athensgame.platform.models.enums.GameMode;
 import com.athensgame.platform.models.enums.LobbyStatus;
 import jakarta.persistence.Column;
@@ -79,6 +82,66 @@ public class Lobby {
         this.selectedGameId = selectedGameId;
         this.selectedGameVersion = selectedGameVersion;
         this.followUpsEnabled = followUpsEnabled;
+    }
+
+    public static Lobby forGame(PreparedGame game, LobbyState waiting, boolean followUpsEnabled) {
+        return new Lobby(
+                UUID.randomUUID(),
+                game.modeReference(),
+                game.title(),
+                waiting,
+                LobbyRules.REQUIRED_PLAYERS,
+                game.id(),
+                game.version(),
+                followUpsEnabled);
+    }
+
+    public boolean isMuseum() {
+        return mode() == GameMode.MUSEUM;
+    }
+
+    public boolean hasSelectedGame() {
+        return selectedGameId != null && selectedGameVersion != null;
+    }
+
+    public boolean isFilledWithReady(List<LobbyMembership> members) {
+        return members.size() == capacity && members.stream().allMatch(LobbyMembership::ready);
+    }
+
+    public void requireInvitation(String token) {
+        if (!invitationToken.equals(token)) {
+            throw new PlatformException(ErrorCode.INVITATION_UNAVAILABLE);
+        }
+    }
+
+    public void requireWaiting(ErrorCode otherwise) {
+        if (status() != LobbyStatus.WAITING) {
+            throw new PlatformException(otherwise);
+        }
+    }
+
+    public void requireRoomFor(int activeCount) {
+        if (activeCount >= capacity) {
+            throw new PlatformException(ErrorCode.LOBBY_FULL);
+        }
+    }
+
+    public void requireManualReadiness() {
+        if (mode() != GameMode.CITY) {
+            throw new PlatformException(ErrorCode.READINESS_AUTOMATIC);
+        }
+    }
+
+    public void requireStartable(List<LobbyMembership> players) {
+        if (players.size() != capacity || players.size() != LobbyRules.REQUIRED_PLAYERS) {
+            throw new PlatformException(ErrorCode.PLAYERS_MISSING);
+        }
+        if (players.stream().anyMatch(player -> !player.ready())) {
+            throw new PlatformException(ErrorCode.PLAYERS_NOT_READY);
+        }
+        if (!hasSelectedGame() || followUpsEnabled == null) {
+            throw new PlatformException(ErrorCode.NO_GAME_SELECTED);
+        }
     }
 
     public UUID id() {

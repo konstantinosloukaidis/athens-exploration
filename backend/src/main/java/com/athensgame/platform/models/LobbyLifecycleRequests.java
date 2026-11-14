@@ -22,7 +22,6 @@ public final class LobbyLifecycleRequests {
     public record SetReadiness(@NotNull Boolean ready) {
     }
 
-    // Start takes no fields; the record exists so unknown properties are rejected.
     public record StartLobby() {
     }
 }

@@ -3,6 +3,9 @@ package com.athensgame.platform.entities;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+import com.athensgame.platform.exceptions.ErrorCode;
+import com.athensgame.platform.exceptions.PlatformException;
+import com.athensgame.platform.models.LobbyRules;
 import com.athensgame.platform.models.enums.GameMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -64,6 +67,27 @@ public class LobbyMembership {
         this(id, lobby, accountId, active, gameMaster);
         this.ready = ready;
         this.teamNumber = teamNumber;
+    }
+
+    public static LobbyMembership host(Lobby lobby, UUID accountId) {
+        return new LobbyMembership(
+                UUID.randomUUID(), lobby, accountId, true, true, lobby.isMuseum(), LobbyRules.FIRST_TEAM);
+    }
+
+    public static LobbyMembership joiner(Lobby lobby, UUID accountId, int teamNumber) {
+        return new LobbyMembership(UUID.randomUUID(), lobby, accountId, true, false, lobby.isMuseum(), teamNumber);
+    }
+
+    public void requireActive() {
+        if (!active) {
+            throw new PlatformException(ErrorCode.MEMBERSHIP_INACTIVE);
+        }
+    }
+
+    public void requireGameMaster() {
+        if (!gameMaster) {
+            throw new PlatformException(ErrorCode.NOT_GAME_MASTER);
+        }
     }
 
     public UUID id() {
