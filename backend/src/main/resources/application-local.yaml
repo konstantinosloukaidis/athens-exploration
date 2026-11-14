@@ -1,0 +1,11 @@
+spring:
+  config:
+    import: "optional:file:../.env[.properties]"
+
+server:
+  address: 127.0.0.1
+  port: ${API_PORT:8080}
+
+platform:
+  database:
+    host: 127.0.0.1

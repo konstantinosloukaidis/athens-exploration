@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Athens Backend (local)" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="platform" />
+    <option name="ACTIVE_PROFILES" value="local" />
+    <option name="ALTERNATIVE_JRE_PATH" value="$USER_HOME$/Library/Java/JavaVirtualMachines/jdk-25.0.5+8/Contents/Home" />
+    <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
+    <option name="ENABLE_JMX_AGENT" value="false" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.athensgame.platform.PlatformApplication" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/backend" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
