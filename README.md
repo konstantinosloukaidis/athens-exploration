@@ -196,8 +196,11 @@ global Java default or existing IDE configurations.
 Liquibase initializes the default development accounts from the baseline.
 Existing passwords and roles are preserved; no separate demo profile is required.
 
-The `local` profile binds the backend to `127.0.0.1`, connects to PostgreSQL on
-loopback, and loads the root `.env` using Spring's native Java-properties import.
+The `local` profile defaults to binding the backend to `127.0.0.1`, connects to
+PostgreSQL on loopback, and loads the root `.env` using Spring's native
+Java-properties import. The shared IntelliJ run configuration sets
+`SERVER_ADDRESS=0.0.0.0` for phone development on trusted Wi-Fi. Remove that
+environment override in IntelliJ to return to loopback-only access.
 Keep that file in plain, unquoted `KEY=value` format, without shell interpolation
 or backslash escapes. Missing required settings still fail validation; credentials
 are never stored in the shared run configuration.
@@ -322,8 +325,15 @@ npx expo export --platform ios
 
 Use `http://10.0.2.2:8080` for the Android emulator, the simulator's reachable
 loopback URL for iOS, or the development machine's LAN address for a physical
-device only after deliberately enabling appropriate access. The default backend
-is loopback-only, so changing the URL alone does not expose it to a physical device.
+device only after deliberately enabling appropriate access. For phone development,
+restart the IntelliJ backend configuration with its `SERVER_ADDRESS` override and
+keep the phone and Mac on the same trusted Wi-Fi. Update the API URL in
+`mobileapp/.env.development`, the EAS development profile, and the IntelliJ
+`AUTH_ALLOWED_ORIGINS` override when the Mac's LAN address changes. Backend
+launches without the address override remain loopback-only.
+For Expo web with the LAN API URL, open the preview using the same Mac LAN
+hostname/IP so session cookies remain same-site; the IntelliJ configuration
+allows that exact frontend origin through `AUTH_ALLOWED_ORIGINS`.
 `EXPO_PUBLIC_API_BASE_URL` is bundled into the app and must not contain
 credentials. Import API clients directly from their domain modules:
 

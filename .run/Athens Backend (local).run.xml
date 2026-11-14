@@ -4,6 +4,10 @@
     <option name="ALTERNATIVE_JRE_PATH" value="$USER_HOME$/Library/Java/JavaVirtualMachines/jdk-25.0.5+8/Contents/Home" />
     <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
     <option name="ENABLE_JMX_AGENT" value="false" />
+    <envs>
+      <env name="SERVER_ADDRESS" value="0.0.0.0" />
+      <env name="AUTH_ALLOWED_ORIGINS" value="http://localhost:8080,http://127.0.0.1:8080,http://localhost:8081,http://127.0.0.1:8081,http://192.168.1.147:8081" />
+    </envs>
     <module name="platform" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="com.athensgame.platform.PlatformApplication" />
     <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/backend" />
