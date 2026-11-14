@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
-import AppChrome from '../../components/AppChrome';
 import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
@@ -38,55 +37,53 @@ export default function PersonalLobbiesScreen({
   const { t } = useTranslation();
 
   return (
-    <AppChrome activeTab="lobbies">
-      <ScrollView
-        style={sharedStyles.fill}
-        contentContainerStyle={sharedStyles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.heading}>
-          <View style={sharedStyles.fill}>
-            <Text style={[sharedStyles.heading, styles.title]}>{t('lobbies.title')}</Text>
-            <Text style={[sharedStyles.body, styles.subtitle]}>{t('lobbies.subtitle')}</Text>
-          </View>
-          {!loading && !error && (
-            <Badge label={t('lobbies.activeCount', { count: lobbies.length })} tone="highlight" style={styles.activeCount} />
-          )}
+    <ScrollView
+      style={sharedStyles.fill}
+      contentContainerStyle={sharedStyles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.heading}>
+        <View style={sharedStyles.fill}>
+          <Text style={[sharedStyles.heading, styles.title]}>{t('lobbies.title')}</Text>
+          <Text style={[sharedStyles.body, styles.subtitle]}>{t('lobbies.subtitle')}</Text>
         </View>
-
-        <Tabs<LobbyMode>
-          value={mode}
-          options={[
-            { value: 'city', label: t('lobbies.cityTab') },
-            { value: 'museum', label: t('lobbies.museumTab') },
-          ]}
-          onSelect={onSelectMode}
-        />
-
-        <IconLabel icon="vpn-key" label={t('lobbies.directInvitesOnly')} style={styles.inviteNotice} />
-
-        <View style={styles.actions}>
-          <Button label={t('lobbies.create')} icon="add" iconSize={20} onPress={onCreateLobby} style={styles.action} />
-          <Button label={t('lobbies.join')} icon="vpn-key" variant="outline" onPress={onJoinLobby} style={styles.action} />
-        </View>
-
-        {loading ? (
-          <Text style={sharedStyles.body}>{t('api.loading')}</Text>
-        ) : error ? (
-          <>
-            <Notice icon="error" title={t('api.requestFailedTitle')} description={error} tone="error" />
-            <Button label={t('api.retry')} onPress={onRetry} style={styles.action} />
-          </>
-        ) : lobbies.length === 0 ? (
-          <EmptyState icon="explore" title={t('lobbies.emptyTitle')} description={t('lobbies.emptyBody')} />
-        ) : (
-          <View style={styles.lobbies}>
-            {lobbies.map((lobby) => (
-              <LobbyCard key={lobby.id} lobby={lobby} onOpenLobby={onOpenLobby} />
-            ))}
-          </View>
+        {!loading && !error && (
+          <Badge label={t('lobbies.activeCount', { count: lobbies.length })} tone="highlight" style={styles.activeCount} />
         )}
-      </ScrollView>
-    </AppChrome>
+      </View>
+
+      <Tabs<LobbyMode>
+        value={mode}
+        options={[
+          { value: 'city', label: t('lobbies.cityTab') },
+          { value: 'museum', label: t('lobbies.museumTab') },
+        ]}
+        onSelect={onSelectMode}
+      />
+
+      <IconLabel icon="vpn-key" label={t('lobbies.directInvitesOnly')} style={styles.inviteNotice} />
+
+      <View style={styles.actions}>
+        <Button label={t('lobbies.create')} icon="add" iconSize={20} onPress={onCreateLobby} style={styles.action} />
+        <Button label={t('lobbies.join')} icon="vpn-key" variant="outline" onPress={onJoinLobby} style={styles.action} />
+      </View>
+
+      {loading ? (
+        <Text style={sharedStyles.body}>{t('api.loading')}</Text>
+      ) : error ? (
+        <>
+          <Notice icon="error" title={t('api.requestFailedTitle')} description={error} tone="error" />
+          <Button label={t('api.retry')} onPress={onRetry} style={styles.action} />
+        </>
+      ) : lobbies.length === 0 ? (
+        <EmptyState icon="explore" title={t('lobbies.emptyTitle')} description={t('lobbies.emptyBody')} />
+      ) : (
+        <View style={styles.lobbies}>
+          {lobbies.map((lobby) => (
+            <LobbyCard key={lobby.id} lobby={lobby} onOpenLobby={onOpenLobby} />
+          ))}
+        </View>
+      )}
+    </ScrollView>
   );
 }

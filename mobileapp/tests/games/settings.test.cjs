@@ -15,7 +15,7 @@ const i18n = i18next.createInstance();
 i18n.init({ lng: 'el', fallbackLng: 'en', returnEmptyString: false, initAsync: false, resources: { en: { translation: en }, el: { translation: el } } });
 const overrides = {
   'react-i18next': { useTranslation: () => ({ t: i18n.t.bind(i18n) }) },
-  '../../components/AppChrome': { default: 'AppChrome' },
+  '../../components/AppChrome': { __esModule: true, default: 'AppChrome' },
   '../../stores/gameSetupStore': storeModule,
   react: {
     ...React,
@@ -60,6 +60,7 @@ test('catalog renders backend game fields and configures the selected backend ID
   const Screen = loadModule(path.join(root, 'src/features/games/GameCatalogScreen.tsx'), overrides).default;
   const calls = [];
   const tree = Screen({ games: [game], loading: false, onBack() {}, onConfigure: (id) => calls.push(id) });
+  assert.ok(!elements(tree).some((element) => element.type === 'AppChrome'));
   const card = elements(tree).find((element) => element.type.name === 'ExpandableCard');
   assert.equal(card.props.title, game.title);
   assert.ok(elements(card.props.summary)
@@ -76,6 +77,9 @@ test('catalog renders backend game fields and configures the selected backend ID
 
 test('settings render backend-provided values and allow lobby creation', () => {
   const Screen = loadModule(path.join(root, 'src/features/games/GameSettingsScreen.tsx'), overrides).default;
+  assert.ok(!elements(Screen({
+    game, loading: false, creating: false, onCreate() {}, onChangeGame() {},
+  })).some((element) => element.type === 'AppChrome'));
   let created = 0;
   const tree = expanded(Screen({
     game,

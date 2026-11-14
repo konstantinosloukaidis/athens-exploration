@@ -15,7 +15,7 @@ function elements(tree) {
 function screen(filename, extra = {}) {
   return loadModule(path.join(root, filename), {
     'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
-    '../../components/AppChrome': { default: 'AppChrome' },
+    '../../components/AppChrome': { __esModule: true, default: 'AppChrome' },
     react: { ...React, useState: (initial) => [initial, () => {}] },
     ...extra,
   }).default;
@@ -32,6 +32,7 @@ test('lobby list renders backend summaries and distinguishes loading, empty, and
     isGameMaster: true,
   };
   const data = elements(PersonalLobbiesScreen({ mode: 'city', lobbies: [lobby], loading: false, onSelectMode() {} }));
+  assert.ok(!data.some((element) => element.type === 'AppChrome'));
   const card = data.find((element) => element.type.name === 'LobbyCard');
   assert.deepEqual(card.props.lobby, lobby);
   assert.equal('availability' in card.props.lobby, false);
@@ -67,6 +68,7 @@ test('join form submits a trimmed invitation token and shows actual request erro
   });
   const onJoin = [];
   const initial = elements(JoinLobbyScreen({ joining: false, onJoin: (value) => onJoin.push(value) }));
+  assert.ok(!initial.some((element) => element.type === 'AppChrome'));
   const input = initial.find((element) => element.type.name === 'InputField');
   assert.equal(input.props.label, 'joinLobby.invitationTokenLabel');
   input.props.onChangeText(' invitation-token ');

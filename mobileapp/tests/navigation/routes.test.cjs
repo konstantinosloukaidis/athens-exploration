@@ -85,7 +85,7 @@ function loadLoginRoute({ account = null, signIn = async () => {} } = {}) {
   return { component, calls, state, ApiError };
 }
 
-function loadRoot({ account = null, status = account ? 'authenticated' : 'anonymous', restore = () => {}, state: providedState } = {}) {
+function loadRoot({ account = null, status = account ? 'authenticated' : 'anonymous', restore = () => {}, state: providedState, pathname = '/' } = {}) {
   const state = providedState ?? {
     account, status,
     setSession(value, nextStatus) { this.account = value; this.status = nextStatus; },
@@ -104,7 +104,7 @@ function loadRoot({ account = null, status = account ? 'authenticated' : 'anonym
       Outfit_400Regular: {}, Outfit_500Medium: {}, Outfit_700Bold: {},
     },
     'expo-font': { useFonts: () => [true, null] },
-    'expo-router': { Stack },
+    'expo-router': { Stack, usePathname: () => state.pathname ?? pathname },
     react: { ...React, useEffect: (effect) => { if (!effectRan) { effectRan = true; effect(); } } },
     'react-native': {
       ActivityIndicator: 'ActivityIndicator', Text: 'Text', View: 'View',
@@ -117,6 +117,8 @@ function loadRoot({ account = null, status = account ? 'authenticated' : 'anonym
     '../src/features/auth/auth.styles': { authStyles: {} },
     '../src/i18n': {},
     '../src/stores/authStore': { useAuthStore },
+    '../stores/authStore': { useAuthStore },
+    '../features/auth/session': { signOut: async () => {} },
     '../src/theme/tokens': { theme: { colors: { primaryContainer: '#0d5eaf' } } },
     'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
   }).default;
@@ -126,7 +128,8 @@ function loadRoot({ account = null, status = account ? 'authenticated' : 'anonym
 test('mode cards open City and Museum lobbies through the index route', () => {
   const { component: Index, calls } = load('app/index.tsx');
   const screen = Index();
-  const cards = screen.type(screen.props).props.children.props.children;
+  assert.ok(!nodes(screen.type(screen.props)).some((node) => node.type.name === 'AppChrome'));
+  const cards = screen.type(screen.props).props.children;
   for (const [index, mode] of ['city', 'museum'].entries()) {
     const card = cards[index].type(cards[index].props);
     const pressable = card.type(card.props);
@@ -205,6 +208,28 @@ test('root protects every route by session identity', () => {
     assert.deepEqual(guards.map((guard) => guard.props.guard), expected);
     assert.deepEqual(nodes(tree).filter((node) => node.type === 'Screen').map((node) => node.props.name), ['login', ...routes]);
   }
+});
+
+test('authenticated navigation keeps the shell above the changing screen stack', () => {
+  const layout = loadRoot({ account: { id: 'account-id' } });
+  const explore = layout.component();
+  assert.equal(explore.type.name, 'AppChrome');
+  assert.equal(explore.props.activeTab, 'explore');
+  assert.equal(explore.props.children.type.name, 'Stack');
+
+  for (const pathname of ['/lobbies', '/lobbies/join', '/lobbies/create', '/lobbies/settings/game-id', '/']) {
+    layout.state.pathname = pathname;
+    const next = layout.component();
+    assert.equal(next.type, explore.type);
+    assert.equal(next.key, explore.key);
+    assert.equal(next.props.children.type, explore.props.children.type);
+    assert.equal(next.props.activeTab, pathname === '/' ? 'explore' : 'lobbies');
+  }
+
+  layout.state.account = null;
+  const login = layout.component();
+  assert.equal(login.type.name, 'Stack');
+  assert.deepEqual(nodes(login).filter((node) => node.type === 'Protected').map((node) => node.props.guard), [true, false]);
 });
 
 test('login replaces the route only after the account is established', async () => {
