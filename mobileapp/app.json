@@ -3,6 +3,8 @@
     "name": "Athens History Game",
     "slug": "athens-history-game",
     "version": "1.0.0",
-    "orientation": "portrait"
+    "orientation": "portrait",
+    "scheme": "athens-history-game",
+    "plugins": ["expo-router"]
   }
 }

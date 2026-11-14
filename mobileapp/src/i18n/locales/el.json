@@ -1,0 +1,30 @@
+{
+  "common": {
+    "english": "",
+    "greek": ""
+  },
+  "modeSelection": {
+    "title": "",
+    "cityTitle": "",
+    "cityDescription": "",
+    "cityAction": "",
+    "museumTitle": "",
+    "museumDescription": "",
+    "museumAction": ""
+  },
+  "lobbies": {
+    "title": "",
+    "cityTitle": "",
+    "museumTitle": "",
+    "create": "",
+    "join": "",
+    "emptyTitle": "",
+    "emptyBody": "",
+    "waiting": "",
+    "active": "",
+    "gameMaster": "",
+    "enter": "",
+    "copyCode": "",
+    "playerCount": ""
+  }
+}
