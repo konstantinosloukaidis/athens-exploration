@@ -23,8 +23,8 @@
   speculative component framework. Do not wrap every individual `View` or `Text`.
 - Preserve designs, accessibility, navigation, and callback behavior during
   extraction. Buttons without callbacks are disabled; never show fake success.
-- All interface wording comes from i18n JSON. The user owns translations and
-  backend integration; do not add network calls to presentational components.
+- All interface wording comes from i18n JSON. Keep API calls in route/container
+  modules and pass typed data and callbacks to presentational components.
 - Keep API calls in domain modules under `src/api/` and data types in separate
   domain files under `src/models/`; import models directly, not through API files.
   Reuse `HttpClient` for URL validation, session cookies, HTTP errors, and fresh
@@ -39,30 +39,24 @@
   Current stores are in-memory only; persistence, queued offline actions, and
   synchronization require a separate approved gameplay scope.
 - Completed pages must be reachable through local navigation: mode selection
-  opens Personal Lobbies; Join with Code opens Join; City Create opens the
-  catalog, and Configure opens settings. The shared Explore/Lobbies footer
+  opens Personal Lobbies; Join opens Join; City Create opens the catalog, and
+  Configure opens settings. The shared Explore/Lobbies footer
   navigates between these pages, retaining Museum mode on Join. Archive and
   backend-only actions remain inactive until their pages/integration exist.
-- Join Lobby is a frontend-only preview. Its found/error cards are examples,
-  not verification results; keep that notice visible until backend integration.
-  Code/link entry, link visibility, Clear, and local Join navigation work.
-  Verify, Confirm, and the custom Paste control remain disabled without wiring.
-  Do not enforce a passcode format from the contradictory design examples.
-- Create Lobby currently opens the City-only prepared-game catalog.
-  Expansion and selection are local; Configure Settings opens the chosen
-  game's settings preview. Returning to the catalog preserves selection.
-  Do not show City games for Museum or create a lobby here.
-  Catalog fixtures have a removal TODO, use bundled images, and show the
-  agreed 30-minute cap rather than the export's conflicting estimates.
-- Settings review is City-only with 1 active thread, 1 cooperative team /
-  2 explorers, and a 30-minute cap. Parameters are not editable; do not copy
-  the export's unsupported settings modals. Invalid game IDs redirect to the
-  catalog. Keep the design-preview disclaimer and creation disabled until
-  backend integration; never generate fake codes or success states.
+- Personal Lobbies fetches the authenticated `/api/lobbies?mode=...` summaries.
+  Keep loading, empty, and error states distinct and display only returned
+  summary fields; the list response has no invite code or availability claim.
+- Join Lobby submits a backend `invitationToken`. Human passcode lookup and
+  arbitrary invite-link resolution are not implemented; do not show sample
+  lookup success/error cards or imply those formats are supported.
+- Create Lobby fetches `/api/games?mode=city`, uses returned UUIDs and settings,
+  then loads the selected game's details and creates through `/api/lobbies`.
+  Do not restore catalog fixtures or invent missing image/location content.
+  Only backend-supported prepared-game fields may appear in catalog/settings.
 - Validate mobile code changes with `npm run typecheck` and
   `npx expo export --platform ios` from this directory on Node.js `>=22.13.0`.
   UI and catalog behavior are checked with
-  `node --test tests/components/UI.test.cjs tests/games/*.test.cjs tests/navigation/*.test.cjs tests/api/*.test.cjs`.
+  `node --test tests/components/UI.test.cjs tests/games/*.test.cjs tests/navigation/*.test.cjs tests/api/*.test.cjs tests/lobbies/*.test.cjs`.
 - Use the running Expo development preview for on-save updates via native
   Fast Refresh. Do not add a separate deployment watcher or export on every
   save. Keep Fast Refresh enabled in the device developer menu; configuration

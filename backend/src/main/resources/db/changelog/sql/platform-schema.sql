@@ -95,8 +95,8 @@ CREATE INDEX IF NOT EXISTS lobby_memberships_account_mode_active
 
 INSERT INTO athens.accounts (id, email, password_hash)
 VALUES
-    ('00000000-0000-0000-0000-000000000101', 'user@athens.test', '$2a$10$7y0iEj2YFH5cKnx20u81Y.CU2UEH/5E9IokoGDccRWX.PrzxKuKE6'),
-    ('00000000-0000-0000-0000-000000000102', 'admin@athens.test', '$2a$10$xr7A9c8OPxr7QKQs5rvXS.ZahvZgzMBGInIXVZww2q56TYh7rwd02')
+    ('00000000-0000-0000-0000-000000000101', 'user@athens.test', '$2y$10$fvTqmflj6adTRP/.hGhxJ.72JNM6WRqXnS92nTqlxuYYNzvF6Msta'),
+    ('00000000-0000-0000-0000-000000000102', 'admin@athens.test', '$2y$10$fvTqmflj6adTRP/.hGhxJ.72JNM6WRqXnS92nTqlxuYYNzvF6Msta')
 ON CONFLICT (email) DO NOTHING;
 
 INSERT INTO athens.roles (id, name)

@@ -1,4 +1,6 @@
 spring:
+  liquibase:
+    contexts: default,local
   config:
     import: "optional:file:../.env[.properties]"
 
@@ -11,3 +13,9 @@ platform:
     allowed-origins: ${AUTH_ALLOWED_ORIGINS:http://localhost:8080,http://127.0.0.1:8080,http://localhost:8081,http://127.0.0.1:8081}
   database:
     host: 127.0.0.1
+
+logging:
+  level:
+    org:
+      springframework:
+        security: DEBUG

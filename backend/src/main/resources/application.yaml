@@ -24,6 +24,7 @@ spring:
         default_schema: athens
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
+    contexts: ${LIQUIBASE_CONTEXTS:default}
     default-schema: public
     liquibase-schema: public
 

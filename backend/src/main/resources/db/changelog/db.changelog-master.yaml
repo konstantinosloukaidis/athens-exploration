@@ -23,3 +23,12 @@ databaseChangeLog:
             path: sql/lobby-lifecycle.sql
             relativeToChangelogFile: true
             splitStatements: true
+  - changeSet:
+      id: dev-sample-lobbies
+      author: athens
+      context: local
+      changes:
+        - sqlFile:
+            path: sql/dev-sample-lobbies.sql
+            relativeToChangelogFile: true
+            splitStatements: true
