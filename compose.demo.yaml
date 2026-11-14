@@ -1,6 +1,0 @@
-services:
-  backend:
-    environment:
-      SPRING_PROFILES_ACTIVE: demo
-      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Set DEMO_USER_PASSWORD in .env}
-      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Set DEMO_ADMIN_PASSWORD in .env}

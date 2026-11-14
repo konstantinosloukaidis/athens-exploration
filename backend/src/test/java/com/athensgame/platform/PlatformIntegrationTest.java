@@ -20,17 +20,22 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.CRC32;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
 
+import com.athensgame.platform.models.AccountSummary;
+import com.athensgame.platform.services.AccountService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -63,8 +68,12 @@ class PlatformIntegrationTest {
             var response = readiness(context);
             assertThat(response.statusCode()).isEqualTo(200);
             assertThat(response.body()).isEqualTo("{\"status\":\"UP\"}");
-            assertThat(migrationCount(connection)).isEqualTo(5);
+            assertThat(migrationCount(connection)).isEqualTo(6);
             try (var statement = connection.createStatement()) {
+                var legacyHistory = statement.executeQuery(
+                        "SELECT to_regclass('public.flyway_schema_history')");
+                legacyHistory.next();
+                assertThat(legacyHistory.getString(1)).isNull();
                 var tables = statement.executeQuery(
                         "SELECT count(*) FROM pg_tables WHERE schemaname = 'athens'");
                 tables.next();
@@ -84,7 +93,7 @@ class PlatformIntegrationTest {
         }
         try (var context = start(database, Map.of()); var connection = connect(database)) {
             assertThat(readiness(context).statusCode()).isEqualTo(200);
-            assertThat(migrationCount(connection)).isEqualTo(5);
+            assertThat(migrationCount(connection)).isEqualTo(6);
             try (var statement = connection.createStatement();
                  var result = statement.executeQuery("SELECT id FROM athens.persistence_probe")) {
                 assertThat(result.next()).isTrue();
@@ -144,14 +153,16 @@ class PlatformIntegrationTest {
                 statement.execute("INSERT INTO athens.persistence_probe VALUES (1)");
             }
         }
-        var brokenMigration = directory.resolve("V6__broken.sql");
+        var brokenMigration = directory.resolve("V7__broken.sql");
+        var changelog = directory.resolve("changelog.yaml");
         try {
             Files.writeString(brokenMigration, "CREATE TABLE athens.broken (id INVALID_TYPE);");
+            Files.writeString(changelog, customChangelog("V7", "V7__broken.sql"));
             assertThatThrownBy(() -> start(database, Map.of(
-                    "spring.flyway.locations", "classpath:db/migration,filesystem:" + directory)))
-                    .hasStackTraceContaining("V6__broken.sql");
+                    "spring.liquibase.change-log", changelog.toUri().toString())))
+                    .hasStackTraceContaining("type \"invalid_type\" does not exist");
             try (var connection = connect(database)) {
-                assertThat(migrationCount(connection)).isEqualTo(5);
+                assertThat(migrationCount(connection)).isEqualTo(6);
                 try (var statement = connection.createStatement();
                      var result = statement.executeQuery("SELECT id FROM athens.persistence_probe")) {
                     assertThat(result.next()).isTrue();
@@ -160,6 +171,158 @@ class PlatformIntegrationTest {
             }
         } finally {
             Files.deleteIfExists(brokenMigration);
+            Files.deleteIfExists(changelog);
+            Files.deleteIfExists(directory);
+        }
+    }
+
+    @Test
+    void adoptsFlywayHistoryWithoutReexecutingAndPreservesAuthenticatedSession() throws Exception {
+        String database = createDatabase();
+        createLegacyFlywayDatabase(database, 6);
+        String legacyPassword = "legacy-" + UUID.randomUUID();
+        String legacyHash;
+        String cookie;
+        try (var context = start(database, Map.of("spring.liquibase.enabled", false));
+             var connection = connect(database)) {
+            legacyHash = context.getBean(PasswordEncoder.class).encode(legacyPassword);
+            try (var statement = connection.prepareStatement(
+                    "UPDATE athens.accounts SET password_hash = ? WHERE email = 'user@athens.test'")) {
+                statement.setString(1, legacyHash);
+                assertThat(statement.executeUpdate()).isEqualTo(1);
+            }
+            try (var statement = connection.createStatement()) {
+                statement.executeUpdate("""
+                        UPDATE athens.account_roles SET role = 'USER'
+                        WHERE account_id = (SELECT id FROM athens.accounts WHERE email = 'admin@athens.test')
+                        """);
+            }
+            var client = client();
+            int port = port(context);
+            var csrf = csrf(client, port);
+            var login = login(client, port, "user@athens.test", legacyPassword, csrfToken(csrf));
+            assertThat(login.statusCode()).isEqualTo(200);
+            cookie = cookieHeader(login.headers().firstValue("Set-Cookie").orElseThrow());
+        }
+
+        try (var context = start(database, Map.of()); var connection = connect(database)) {
+            assertThat(migrationCount(connection)).isEqualTo(6);
+            assertThat(legacyMigrationCount(connection)).isEqualTo(6);
+            assertThat(getWithCookie(client(), port(context), "/api/auth/me", cookie).statusCode()).isEqualTo(200);
+            var accounts = context.getBean(AccountService.class);
+            assertThat(accounts.loadUserByUsername("user@athens.test").passwordHash().equals(legacyHash)).isTrue();
+            assertThat(accounts.loadUserByUsername("admin@athens.test").roles()).containsExactly("USER");
+            var freshClient = client();
+            var csrf = csrf(freshClient, port(context));
+            assertThat(login(freshClient, port(context), "user@athens.test", legacyPassword, csrfToken(csrf))
+                    .statusCode()).isEqualTo(200);
+            try (var statement = connection.createStatement();
+                 var result = statement.executeQuery("""
+                         SELECT count(*) FROM public.databasechangelog
+                         WHERE id IN ('V1', 'V2', 'V3', 'V4', 'V5', 'V6') AND exectype = 'MARK_RAN'
+                         """)) {
+                result.next();
+                assertThat(result.getInt(1)).isEqualTo(6);
+            }
+            try (var statement = connection.createStatement();
+                 var result = statement.executeQuery("SELECT count(*) FROM athens.accounts")) {
+                result.next();
+                assertThat(result.getInt(1)).isEqualTo(2);
+            }
+        }
+    }
+
+    @Test
+    void rejectsCorruptedFlywayHistoryWithoutChangingIt() throws Exception {
+        String database = createDatabase();
+        try (var connection = connect(database); var statement = connection.createStatement()) {
+            createFlywayHistoryTable(statement);
+            statement.execute("""
+                    INSERT INTO public.flyway_schema_history
+                    (installed_rank, version, description, type, script, checksum, installed_by,
+                     execution_time, success)
+                    VALUES (1, '1', 'initialize platform schema', 'SQL',
+                            'V1__initialize_platform_schema.sql', 1, 'athens', 0, TRUE)
+                    """);
+        }
+        assertThatThrownBy(() -> start(database, Map.of()))
+                .hasStackTraceContaining("Legacy Flyway history validation failed");
+        try (var connection = connect(database); var statement = connection.createStatement();
+             var result = statement.executeQuery("SELECT checksum FROM public.flyway_schema_history")) {
+            assertThat(result.next()).isTrue();
+            assertThat(result.getInt(1)).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void schemaValidationRejectsDriftWithoutResettingAccounts() throws Exception {
+        String database = createDatabase();
+        createLegacyFlywayDatabase(database, 6);
+        try (var connection = connect(database); var statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE athens.accounts DROP COLUMN created_at");
+        }
+        assertThatThrownBy(() -> start(database, Map.of()))
+                .hasStackTraceContaining("Schema validation");
+        try (var connection = connect(database); var statement = connection.createStatement();
+             var result = statement.executeQuery("SELECT count(*) FROM athens.accounts")) {
+            result.next();
+            assertThat(result.getInt(1)).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void jpaProjectionsNormalizeEmailAndRetainRolelessAccounts() throws Exception {
+        String database = createDatabase();
+        try (var context = start(database, Map.of()); var connection = connect(database);
+             var statement = connection.createStatement()) {
+            statement.execute("""
+                    DELETE FROM athens.account_roles
+                    WHERE account_id = (SELECT id FROM athens.accounts WHERE email = 'user@athens.test')
+                    """);
+            AccountService accounts = context.getBean(AccountService.class);
+            var user = accounts.loadUserByUsername(" USER@ATHENS.TEST ");
+            assertThat(user.email()).isEqualTo("user@athens.test");
+            assertThat(user.roles()).isEmpty();
+            assertThat(accounts.findAllSummaries())
+                    .filteredOn(summary -> summary.email().equals("user@athens.test"))
+                    .extracting(AccountSummary::role)
+                    .containsExactly((String) null);
+            assertThat(user.toString()).doesNotContain(user.passwordHash());
+        }
+    }
+
+    @Test
+    void changedLiquibaseChangelogFailsWithoutReapplyingChanges() throws Exception {
+        String database = createDatabase();
+        var directory = Path.of("target", "changed-changelog-" + UUID.randomUUID());
+        Files.createDirectories(directory);
+        var migration = directory.resolve("V7__probe.sql");
+        var changelog = directory.resolve("changelog.yaml");
+        try {
+            Files.writeString(migration, "CREATE TABLE athens.changelog_probe (id INTEGER PRIMARY KEY);");
+            Files.writeString(changelog, customChangelog("V7", "V7__probe.sql"));
+            try (var context = start(database, Map.of(
+                    "spring.liquibase.change-log", changelog.toUri().toString()))) {
+                assertThat(readiness(context).statusCode()).isEqualTo(200);
+            }
+
+            Files.writeString(migration,
+                    "CREATE TABLE athens.changelog_probe (id INTEGER PRIMARY KEY, value TEXT);");
+            assertThatThrownBy(() -> start(database, Map.of(
+                    "spring.liquibase.change-log", changelog.toUri().toString())))
+                    .hasStackTraceContaining("Validation Failed");
+            try (var connection = connect(database); var statement = connection.createStatement()) {
+                assertThat(migrationCount(connection)).isEqualTo(6);
+                var result = statement.executeQuery("""
+                        SELECT count(*) FROM information_schema.columns
+                        WHERE table_schema = 'athens' AND table_name = 'changelog_probe'
+                        """);
+                result.next();
+                assertThat(result.getInt(1)).isEqualTo(1);
+            }
+        } finally {
+            Files.deleteIfExists(migration);
+            Files.deleteIfExists(changelog);
             Files.deleteIfExists(directory);
         }
     }
@@ -381,9 +544,21 @@ class PlatformIntegrationTest {
     @Test
     void packageRefactorExpiresExistingSessionsWithoutResettingAccounts() throws Exception {
         String database = createDatabase();
+        createLegacyFlywayDatabase(database, 4);
+        try (var connection = connect(database); var statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                    INSERT INTO athens.accounts (id, email, password_hash)
+                    VALUES ('00000000-0000-0000-0000-000000000101', 'user@athens.test',
+                            '$2a$10$7y0iEj2YFH5cKnx20u81Y.CU2UEH/5E9IokoGDccRWX.PrzxKuKE6')
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO athens.account_roles (account_id, role)
+                    SELECT id, 'USER' FROM athens.accounts WHERE email = 'user@athens.test'
+                    """);
+        }
         String cookie;
         try (var context = startDemo(database, DEMO_USER_PASSWORD, DEMO_ADMIN_PASSWORD,
-                Map.of("spring.flyway.target", "4"))) {
+                Map.of("spring.liquibase.enabled", false))) {
             var client = client();
             int port = port(context);
             var csrf = csrf(client, port);
@@ -469,8 +644,6 @@ class PlatformIntegrationTest {
                 .hasStackTraceContaining("AUTH_ALLOWED_ORIGINS");
         assertThatThrownBy(() -> start(database, Map.of("SESSION_TIMEOUT", "0s")))
                 .hasStackTraceContaining("session-timeout must be positive");
-        assertThatThrownBy(() -> startDemo(database, "x".repeat(73), DEMO_ADMIN_PASSWORD, Map.of()))
-                .hasStackTraceContaining("DEMO_USER_PASSWORD exceeds bcrypt's 72-byte UTF-8 limit");
     }
 
     private String createDatabase() throws Exception {
@@ -480,6 +653,81 @@ class PlatformIntegrationTest {
             statement.execute("CREATE DATABASE " + database);
         }
         return database;
+    }
+
+    private void createLegacyFlywayDatabase(String database, int appliedThrough) throws Exception {
+        List<String> scripts = List.of(
+                "V1__initialize_platform_schema.sql",
+                "V2__create_accounts.sql",
+                "V3__create_http_sessions.sql",
+                "V4__persist_account_roles.sql",
+                "V5__expire_sessions_after_package_refactor.sql",
+                "V6__seed_default_accounts.sql");
+        try (var connection = connect(database); var statement = connection.createStatement()) {
+            createFlywayHistoryTable(statement);
+            for (int i = 0; i < appliedThrough; i++) {
+                String script = scripts.get(i);
+                String sql = Files.readString(Path.of("src/main/resources/db/migration", script));
+                for (String command : sql.replaceAll("(?m)^\\s*--.*$", "").split(";")) {
+                    if (!command.isBlank()) {
+                        statement.execute(command);
+                    }
+                }
+                try (var insert = connection.prepareStatement("""
+                        INSERT INTO public.flyway_schema_history
+                        (installed_rank, version, description, type, script, checksum, installed_by,
+                         execution_time, success)
+                        VALUES (?, ?, ?, 'SQL', ?, ?, ?, 0, TRUE)
+                        """)) {
+                    insert.setInt(1, i + 1);
+                    insert.setString(2, script.substring(1, script.indexOf("__")));
+                    insert.setString(3, script.substring(script.indexOf("__") + 2, script.length() - 4)
+                            .replace('_', ' '));
+                    insert.setString(4, script);
+                    insert.setInt(5, flywayChecksum(sql));
+                    insert.setString(6, POSTGRES.getUsername());
+                    insert.executeUpdate();
+                }
+            }
+        }
+    }
+
+    private void createFlywayHistoryTable(java.sql.Statement statement) throws Exception {
+        statement.execute("""
+                CREATE TABLE public.flyway_schema_history (
+                    installed_rank INTEGER PRIMARY KEY,
+                    version VARCHAR(50),
+                    description VARCHAR(200) NOT NULL,
+                    type VARCHAR(20) NOT NULL,
+                    script VARCHAR(1000) NOT NULL,
+                    checksum INTEGER,
+                    installed_by VARCHAR(100) NOT NULL,
+                    installed_on TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    execution_time INTEGER NOT NULL,
+                    success BOOLEAN NOT NULL
+                )
+                """);
+    }
+
+    private int flywayChecksum(String sql) {
+        var checksum = new CRC32();
+        sql.lines().forEach(line -> checksum.update(line.getBytes(StandardCharsets.UTF_8)));
+        return (int) checksum.getValue();
+    }
+
+    private String customChangelog(String id, String sqlFile) {
+        return """
+                databaseChangeLog:
+                  - include:
+                      file: classpath:db/changelog/db.changelog-master.yaml
+                  - changeSet:
+                      id: %s
+                      author: test
+                      changes:
+                        - sqlFile:
+                            path: %s
+                            relativeToChangelogFile: true
+                """.formatted(id, sqlFile);
     }
 
     private Connection connect(String database) throws Exception {
@@ -508,17 +756,14 @@ class PlatformIntegrationTest {
         });
         var environment = new StandardEnvironment();
         environment.getPropertySources().remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+        environment.getPropertySources().addFirst(new MapPropertySource("integrationTest", properties));
         return new SpringApplicationBuilder(PlatformApplication.class)
-                .environment(environment).properties(properties).run();
+                .environment(environment).run();
     }
 
     private ConfigurableApplicationContext startDemo(
             String database, String userPassword, String adminPassword, Map<String, Object> overrides) {
-        var demoOverrides = new HashMap<>(overrides);
-        demoOverrides.put("spring.profiles.active", "demo");
-        demoOverrides.put("DEMO_USER_PASSWORD", userPassword);
-        demoOverrides.put("DEMO_ADMIN_PASSWORD", adminPassword);
-        return start(database, demoOverrides);
+        return start(database, overrides);
     }
 
     private HttpClient client() {
@@ -629,6 +874,15 @@ class PlatformIntegrationTest {
     }
 
     private int migrationCount(Connection connection) throws Exception {
+        try (var statement = connection.createStatement();
+             var result = statement.executeQuery(
+                     "SELECT count(*) FROM public.databasechangelog WHERE id IN ('V1', 'V2', 'V3', 'V4', 'V5', 'V6')")) {
+            result.next();
+            return result.getInt(1);
+        }
+    }
+
+    private int legacyMigrationCount(Connection connection) throws Exception {
         try (var statement = connection.createStatement();
              var result = statement.executeQuery(
                      "SELECT count(*) FROM public.flyway_schema_history WHERE success")) {

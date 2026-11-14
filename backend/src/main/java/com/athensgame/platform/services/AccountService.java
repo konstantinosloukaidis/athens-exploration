@@ -12,6 +12,4 @@ public interface AccountService extends UserDetailsService {
     AccountUserDetails loadUserByUsername(String email);
 
     List<AccountSummary> findAllSummaries();
-
-    void initializeDemoAccounts(String userPassword, String adminPassword);
 }

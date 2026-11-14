@@ -11,9 +11,17 @@ spring:
       connection-timeout: 5000
       validation-timeout: 3000
       initialization-fail-timeout: 5000
-  flyway:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: athens
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
     default-schema: public
-    clean-disabled: true
+    liquibase-schema: public
 
 platform:
   database:

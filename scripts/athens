@@ -5,7 +5,7 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 usage() {
-  printf 'Usage: scripts/athens {configure|init|start|stop|status|logs|migrate|seed|verify}\n'
+  printf 'Usage: scripts/athens {configure|init|start|stop|status|logs|migrate|verify}\n'
 }
 
 set_private_value() {
@@ -62,11 +62,11 @@ case "${1:-}" in
   logs)
     require_config
     if (($# == 1)); then
-      docker compose logs --tail=100 backend database
+      docker compose logs --tail=100 database
     else
       shift
       for service in "$@"; do
-        [[ "$service" == backend || "$service" == database ]] || {
+        [[ "$service" == database ]] || {
           printf 'Unknown service: %s\n' "$service" >&2
           exit 2
         }
@@ -76,14 +76,8 @@ case "${1:-}" in
     ;;
   migrate)
     require_config
-    docker compose up --detach --build --force-recreate --wait --wait-timeout 120 backend
-    ;;
-  seed)
-    configure
-    set_private_value DEMO_USER_PASSWORD
-    set_private_value DEMO_ADMIN_PASSWORD
-    docker compose -f compose.yaml -f compose.demo.yaml up \
-      --detach --build --wait --wait-timeout 120
+    docker compose up --detach --wait --wait-timeout 120 database
+    printf 'Database is running. Run backend migrations from your local backend profile.\n'
     ;;
   verify)
     if [[ -x /usr/libexec/java_home ]]; then

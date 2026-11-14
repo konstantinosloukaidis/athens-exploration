@@ -8,7 +8,8 @@ Gameplay, designed screens and real-user onboarding remain out of scope.
 
 The [backend package](backend/src/main/java/com/athensgame/platform/) uses these layers:
 
-- `repositories/` -- SQL and persistence.
+- `repositories/` -- Spring Data JPA persistence.
+- `entities/` -- mapped database entities; HTTP responses use separate model DTOs.
 - `services/` -- service interfaces.
 - `services/impl/` -- service implementations and authentication/bootstrap logic.
 - `controllers/` -- HTTP endpoints.
@@ -44,17 +45,19 @@ logs. `DB_NAME` and `DB_USER` are set in `.env.example`; `API_PORT` defaults to
 
 ```bash
 ./scripts/athens init
-curl --fail --max-time 10 http://127.0.0.1:8080/actuator/health/readiness
 ```
 
+`init`/`start` run PostgreSQL only. Start the backend from IntelliJ (local profile)
+or via Maven when you need API endpoints.
+
 The `scripts/athens` commands configure, initialize, start, stop, inspect status
-and logs, apply migrations, seed optional demo accounts, and verify the backend:
+and logs, keep PostgreSQL running for local migrations, and verify the backend:
 
 ```bash
 ./scripts/athens start
 ./scripts/athens migrate
 ./scripts/athens status
-./scripts/athens logs backend
+./scripts/athens logs
 ./scripts/athens stop
 ./scripts/athens verify
 ```
@@ -70,13 +73,18 @@ Docker daemon. Run the separate mandatory verification below before accepting ch
 Readiness is HTTP 200 with `{"status":"UP"}` only after startup and migrations,
 and HTTP 503 when database connectivity fails. Details/components are not exposed.
 Connection acquisition and JDBC network timeouts are five seconds; readiness clients
-use a ten-second timeout. PostgreSQL is private to the Compose network.
+use a ten-second timeout. PostgreSQL is published only on loopback for native backend access.
 If you change `API_PORT`, use that port in host-side HTTP commands.
 
-Flyway creates the `athens` schema and records migrations in
-`public.flyway_schema_history`. Accounts and Spring Session JDBC tables are
-migrated under `athens`; session schema auto-initialization is disabled. The history
-schema is fixed independently of the database role's search path.
+Liquibase creates the `athens` schema and records changes in
+`public.databasechangelog`. JPA validates the mapped schema at startup without
+changing it, and open-session-in-view is disabled. Accounts and Spring Session JDBC
+tables are migrated under `athens`; session schema auto-initialization is disabled.
+
+On an existing Flyway database, Liquibase validates the known V1-V6 history and
+checksums, marks already-applied changesets as ran without executing them, and
+leaves `public.flyway_schema_history` untouched. Unknown, out-of-order, failed
+or checksum-mismatched history fails startup.
 
 ## Authentication API
 
@@ -101,32 +109,16 @@ Cookies are HttpOnly and SameSite=Lax, and Secure when the request uses HTTPS.
 CSRF protection applies to login and logout as well as other unsafe requests.
 
 Migration V5 expires existing login sessions once because the serialized principal
-moved packages. Accounts, passwords and roles are preserved; clients sign in again.
-Subsequent backend restarts still preserve unexpired sessions.
-
-### Optional demo accounts
-
-The normal Compose and IntelliJ configurations do not create accounts. To opt in,
-run the following command. It generates private user/admin passwords only when
-they are absent from `.env`, then starts the explicit demo profile:
-
-```bash
-./scripts/athens seed
-```
-
-It initializes `user@athens.test` and `admin@athens.test` with BCrypt hashes.
-Reruns do not duplicate accounts or reset passwords/roles. View credentials only
-in a private editor; the command and application diagnostics never print them.
-The profile is intended only for local, non-production use.
+moved packages. Accounts, passwords and roles are preserved. When V5 is already
+recorded in legacy Flyway history, adoption does not rerun it and valid sessions
+remain usable. Subsequent backend restarts preserve unexpired sessions.
 
 ## Run the backend from IntelliJ
 
-Stop the Docker backend to free the API port, then start only PostgreSQL with
-the opt-in local port mapping. Both modes use the same persistent database volume:
+Start PostgreSQL with the current database-only Compose configuration:
 
 ```bash
-docker compose stop backend
-docker compose -f compose.yaml -f compose.local.yaml up -d --wait --wait-timeout 120 database
+./scripts/athens start
 ```
 
 Select **Athens Backend (local)** in IntelliJ's Run/Debug configurations and Run
@@ -134,9 +126,8 @@ or Debug it. The shared configuration uses module `platform`, working directory
 `backend`, profile `local` and the installed Java 25 SDK. It does not change your
 global Java default or existing IDE configurations.
 
-The `local` profile does not seed accounts. Existing demo accounts work in either
-mode after `scripts/athens seed`; to initialize them during a native run, explicitly
-select `local,demo` and supply both private demo passwords in the root `.env`.
+Liquibase initializes the default development accounts through V6. Existing
+passwords and roles are preserved; no separate demo profile is required.
 
 The `local` profile binds the backend to `127.0.0.1`, connects to PostgreSQL on
 loopback, and loads the root `.env` using Spring's native Java-properties import.
@@ -146,7 +137,7 @@ are never stored in the shared run configuration.
 
 PostgreSQL is exposed only to loopback on port 5432. Set `DB_PORT` in `.env` if a
 different local port is needed; the local profile and Compose override use it.
-The original Compose file still does not publish PostgreSQL.
+The standard Compose file already publishes this loopback-only port.
 
 The Java 25 SDK used by this configuration is:
 
@@ -164,9 +155,9 @@ JAVA_HOME=$(/usr/libexec/java_home -F -v 25) ./mvnw -B spring-boot:run -Dspring-
 ```
 
 Check `http://127.0.0.1:8080/actuator/health/readiness` (or the port set by
-`API_PORT`). To return to all-Docker mode, first stop the IDE/terminal backend,
-then run `docker compose up --build --wait --wait-timeout 120` from the root
-without the local override. No volume deletion is needed.
+`API_PORT`). The current Compose configuration does not run a backend container;
+keep the native backend running when using the API. Stopping PostgreSQL preserves
+its database volume.
 
 ## Automated verification
 
@@ -199,8 +190,9 @@ docker run --rm \
 
 This requires a local Unix socket, not a remote Docker context. No default Java
 installation or Docker context is changed. The Maven cache volume contains build
-dependencies only. Tests cover initialization, migration reruns, readiness during
-database outage/recovery, missing/blank configuration and invalid migration rollback.
+dependencies only. Tests cover fresh initialization, Liquibase reruns, Flyway adoption and history
+validation, schema validation, readiness during database outage/recovery,
+missing/blank configuration and failed-migration data preservation.
 They also verify hashed/idempotent accounts, login failures, CSRF/origin rejection,
 HTTPS cookies, session renewal/expiry/logout/restart, and administrator GET/HEAD access.
 
@@ -208,7 +200,7 @@ HTTPS cookies, session renewal/expiry/logout/restart, and administrator GET/HEAD
 
 ```bash
 docker compose ps
-docker compose logs --tail=100 backend database
+docker compose logs --tail=100 database
 docker compose restart
 docker compose stop
 docker compose up --wait --wait-timeout 120
@@ -221,7 +213,7 @@ For a stronger persistence check, recreate containers without deleting the volum
 docker compose down
 docker compose up --wait --wait-timeout 120
 docker compose exec -T database sh -c \
-  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT version, success FROM public.flyway_schema_history;"'
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, exectype FROM public.databasechangelog ORDER BY orderexecuted;"'
 ```
 
 Verify any existing application data as well as migration history after recreation.

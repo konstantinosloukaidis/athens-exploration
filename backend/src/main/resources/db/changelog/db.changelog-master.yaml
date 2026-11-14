@@ -1,0 +1,112 @@
+databaseChangeLog:
+  - changeSet:
+      id: validate-legacy-flyway-history
+      author: athens
+      runAlways: true
+      changes:
+        - sqlFile:
+            path: legacy-flyway-validation.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+  - changeSet:
+      id: V1
+      author: athens
+      preConditions:
+        - onFail: MARK_RAN
+        - or:
+            - not:
+                - tableExists:
+                    schemaName: public
+                    tableName: flyway_schema_history
+            - sqlCheck:
+                expectedResult: "0"
+                sql: "SELECT CASE WHEN EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '1' AND success) THEN 1 ELSE 0 END"
+      changes:
+        - sqlFile:
+            path: ../migration/V1__initialize_platform_schema.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: V2
+      author: athens
+      preConditions:
+        - onFail: MARK_RAN
+        - or:
+            - not:
+                - tableExists:
+                    schemaName: public
+                    tableName: flyway_schema_history
+            - sqlCheck:
+                expectedResult: "0"
+                sql: "SELECT CASE WHEN EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '2' AND success) THEN 1 ELSE 0 END"
+      changes:
+        - sqlFile:
+            path: ../migration/V2__create_accounts.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: V3
+      author: athens
+      preConditions:
+        - onFail: MARK_RAN
+        - or:
+            - not:
+                - tableExists:
+                    schemaName: public
+                    tableName: flyway_schema_history
+            - sqlCheck:
+                expectedResult: "0"
+                sql: "SELECT CASE WHEN EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '3' AND success) THEN 1 ELSE 0 END"
+      changes:
+        - sqlFile:
+            path: ../migration/V3__create_http_sessions.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: V4
+      author: athens
+      preConditions:
+        - onFail: MARK_RAN
+        - or:
+            - not:
+                - tableExists:
+                    schemaName: public
+                    tableName: flyway_schema_history
+            - sqlCheck:
+                expectedResult: "0"
+                sql: "SELECT CASE WHEN EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '4' AND success) THEN 1 ELSE 0 END"
+      changes:
+        - sqlFile:
+            path: ../migration/V4__persist_account_roles.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: V5
+      author: athens
+      preConditions:
+        - onFail: MARK_RAN
+        - or:
+            - not:
+                - tableExists:
+                    schemaName: public
+                    tableName: flyway_schema_history
+            - sqlCheck:
+                expectedResult: "0"
+                sql: "SELECT CASE WHEN EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '5' AND success) THEN 1 ELSE 0 END"
+      changes:
+        - sqlFile:
+            path: ../migration/V5__expire_sessions_after_package_refactor.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: V6
+      author: athens
+      preConditions:
+        - onFail: MARK_RAN
+        - or:
+            - not:
+                - tableExists:
+                    schemaName: public
+                    tableName: flyway_schema_history
+            - sqlCheck:
+                expectedResult: "0"
+                sql: "SELECT CASE WHEN EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '6' AND success) THEN 1 ELSE 0 END"
+      changes:
+        - sqlFile:
+            path: ../migration/V6__seed_default_accounts.sql
+            relativeToChangelogFile: true
