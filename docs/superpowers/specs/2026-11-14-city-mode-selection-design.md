@@ -24,6 +24,8 @@ first; both modes remain available.
 
 ## Page 2: Personal Lobbies
 
+- Reuse the supplied header and bottom navigation; their language, profile, and
+  navigation controls remain visual-only.
 - Show only lobbies belonging to the signed-in Player. The mode tabs switch
   between City and Museum personal-lobby views.
 - Support an empty state and multiple City memberships. Show at most one active
@@ -32,6 +34,8 @@ first; both modes remain available.
 - Keep Create Lobby and Join with Code actions visible, but expose them as
   callbacks only. Backend requests, lobby mutations, and navigation to create/join
   flows are owned by the user and are not implemented here.
+- In the preview route, Create, Join, and Enter actions are disabled because no
+  callbacks are supplied; do not show fake success.
 - Use typed lobby data passed into the screen. Include clearly named local preview
   fixtures for the supplied City and Museum designs; they are not product data.
   Add a TODO comment to remove these fixtures when backend data is connected.
