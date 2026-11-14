@@ -157,9 +157,10 @@ Public responses exclude answers, target coordinates and internal AI markers.
 
 Prepared content uses plain text fields; catalog `title` and `description` are
 strings, not language-keyed objects. Bilingual storage and translation tables are
-not implemented. The `plain-game-content` migration retains existing English
-text and removes Greek fields, including inside frozen session content, without
-changing session start/deadline timestamps.
+not implemented. The pre-production schema is defined directly in
+`prepared-games.sql`; there is no bilingual conversion migration. Existing
+development databases created with the previous script need recreating before
+startup because the Liquibase checksum and schema have changed.
 
 Complete fictional English prepared content is opt-in:
 

@@ -18,7 +18,8 @@ operations by workers.
 - Preserve authentication, CSRF, session serialization and Story 2.1's one-query listing.
 - Use root controllers, services, services/impl, repositories, entities and models.
 - Use lookup-table foreign keys for categorical values, never categorical CHECK IN lists.
-- Normal additive Liquibase changesets only; no baseline rewrites, compatibility machinery or checksum overrides.
+- Ordinary Liquibase SQL; the user permits editing the pre-production
+  `prepared-games.sql` directly. No compatibility machinery or checksum overrides.
 - Capacity two; City one cooperative Team, Museum two one-Player Teams.
 - City two threads with 2+1 locations and at most one active thread.
 - Optional City follow-ups are unscored. Museum retains its five-question contract.

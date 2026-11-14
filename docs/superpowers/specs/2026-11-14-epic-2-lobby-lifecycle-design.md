@@ -10,15 +10,15 @@ guests, leave/delete behavior, GM transfer, or Museum gameplay.
 ## Persistence
 
 - Keep Spring Data JPA and Hibernate schema validation.
-- Use normal additive Liquibase changesets. Do not rewrite the baseline, add
-  legacy-schema conversion machinery, or disable checksum validation.
+- Edit `prepared-games.sql` directly while the project is pre-production,
+  as requested by the user. Do not add legacy-schema conversion machinery
+  or disable checksum validation.
 - Keep categorical references in lookup tables with foreign keys.
 - Prepared content is relational: games, threads, locations, questions, and
   answer options. Each prepared-game row represents a specific version.
 - Store complete plain-text content, answers, explanations and provenance.
   The user's subsequent clarification removes bilingual fields and retains English;
   no translation tables or language-keyed DTOs are included.
-  Bilingual columns are sufficient; no configurable localization framework.
 - Locations retain private coordinates, arrival-zone configuration, and site
   validation. Real City availability requires validated sites. Demo content
   remains explicitly non-production.

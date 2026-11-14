@@ -23,11 +23,3 @@ databaseChangeLog:
             path: sql/lobby-lifecycle.sql
             relativeToChangelogFile: true
             splitStatements: true
-  - changeSet:
-      id: plain-game-content
-      author: athens
-      changes:
-        - sqlFile:
-            path: sql/plain-game-content.sql
-            relativeToChangelogFile: true
-            splitStatements: true
