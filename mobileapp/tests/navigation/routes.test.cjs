@@ -6,8 +6,19 @@ const loadModule = require('../helpers/loadModule.cjs');
 
 const root = path.resolve(__dirname, '../..');
 
-function load(filename, params = {}) {
+function load(filename, params = {}, storeState = {}) {
   const calls = [];
+  const state = {
+    mode: 'city',
+    refreshVersion: 0,
+    account: null,
+    status: 'anonymous',
+    setMode: (mode) => calls.push({ setMode: mode }),
+    refreshLobbies: () => calls.push({ refreshLobbies: true }),
+    ...storeState,
+  };
+  const useAuthStore = (select) => select ? select(state) : state;
+  useAuthStore.getState = () => state;
   const navigate = (href) => calls.push(href);
   const component = loadModule(path.join(root, filename), {
     'expo-router': {
@@ -15,6 +26,21 @@ function load(filename, params = {}) {
       useLocalSearchParams: () => params,
       Redirect: 'Redirect',
     },
+    react: {
+      ...React,
+      useEffect: () => {},
+      useMemo: (factory) => factory(),
+      useState: (initial) => [initial, () => {}],
+      useRef: (initial) => ({ current: initial }),
+    },
+    '../../src/api/client': { HttpClient: class HttpClient {}, ApiError: class ApiError extends Error {} },
+    '../../src/api/sessionClient': { getSessionClient: () => ({}) },
+    '../../src/api/lobbies': { LobbiesApi: class LobbiesApi { list() { return Promise.resolve([]); } } },
+    '../api/client': { ApiError: class ApiError extends Error {} },
+    '../features/auth/session': { signOut: async () => {} },
+    '../stores/authStore': { useAuthStore },
+    '../../src/stores/lobbyModeStore': { useLobbyModeStore: (select) => (select ? select(state) : state) },
+    '../src/stores/lobbyModeStore': { useLobbyModeStore: (select) => (select ? select(state) : state) },
     'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
     'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
   }).default;
@@ -27,6 +53,76 @@ function nodes(tree) {
   return [tree, ...nodes(tree.props.children)];
 }
 
+function loadLoginRoute({ account = null, signIn = async () => {} } = {}) {
+  const calls = [];
+  const values = [];
+  const state = { account, status: account ? 'authenticated' : 'anonymous' };
+  class ApiError extends Error {
+    constructor(status) { super(); this.status = status; }
+  }
+  let stateIndex = 0;
+  const ref = { current: false };
+  const useAuthStore = (select) => select ? select(state) : state;
+  useAuthStore.getState = () => state;
+  const route = loadModule(path.join(root, 'app/login.tsx'), {
+    'expo-router': { useRouter: () => ({ replace: (path) => calls.push(path) }) },
+    react: {
+      ...React,
+      useState: (initial) => {
+        const index = stateIndex++;
+        if (index === values.length) values.push(initial);
+        return [values[index], (value) => { values[index] = value; }];
+      },
+      useRef: () => ref,
+    },
+    '../src/api/client': { ApiError },
+    '../src/features/auth/LoginScreen': { __esModule: true, default: 'LoginScreen' },
+    '../src/features/auth/session': { signIn },
+    '../src/stores/authStore': { useAuthStore },
+    'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
+  }).default;
+  const component = () => { stateIndex = 0; return route(); };
+  return { component, calls, state, ApiError };
+}
+
+function loadRoot({ account = null, status = account ? 'authenticated' : 'anonymous', restore = () => {}, state: providedState } = {}) {
+  const state = providedState ?? {
+    account, status,
+    setSession(value, nextStatus) { this.account = value; this.status = nextStatus; },
+  };
+  const useAuthStore = (select) => select ? select(state) : state;
+  useAuthStore.getState = () => state;
+  function Stack() {}
+  Stack.Protected = 'Protected';
+  Stack.Screen = 'Screen';
+  let effectRan = false;
+  const component = loadModule(path.join(root, 'app/_layout.tsx'), {
+    '@expo-google-fonts/inter': {
+      Inter_400Regular: {}, Inter_500Medium: {}, Inter_700Bold: {},
+    },
+    '@expo-google-fonts/outfit': {
+      Outfit_400Regular: {}, Outfit_500Medium: {}, Outfit_700Bold: {},
+    },
+    'expo-font': { useFonts: () => [true, null] },
+    'expo-router': { Stack },
+    react: { ...React, useEffect: (effect) => { if (!effectRan) { effectRan = true; effect(); } } },
+    'react-native': {
+      ActivityIndicator: 'ActivityIndicator', Text: 'Text', View: 'View',
+      StyleSheet: { create: (styles) => styles },
+    },
+    'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
+    '../src/components/Button': { __esModule: true, default: 'Button' },
+    '../src/components/Notice': { __esModule: true, default: 'Notice' },
+    '../src/features/auth/session': { restoreSession: restore },
+    '../src/features/auth/auth.styles': { authStyles: {} },
+    '../src/i18n': {},
+    '../src/stores/authStore': { useAuthStore },
+    '../src/theme/tokens': { theme: { colors: { primaryContainer: '#0d5eaf' } } },
+    'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
+  }).default;
+  return { component, state };
+}
+
 test('mode cards open City and Museum lobbies through the index route', () => {
   const { component: Index, calls } = load('app/index.tsx');
   const screen = Index();
@@ -36,22 +132,20 @@ test('mode cards open City and Museum lobbies through the index route', () => {
     const pressable = card.type(card.props);
     assert.equal(pressable.type, 'Pressable');
     pressable.props.onPress();
-    assert.equal(calls[index].pathname, '/lobbies/[mode]');
-    assert.equal(calls[index].params.mode, mode);
+    assert.deepEqual(calls.slice(index * 2, index * 2 + 2), [{ setMode: mode }, '/lobbies']);
   }
 });
 
 test('lobby buttons open Join in either mode and the catalog only in City mode', () => {
   for (const mode of ['city', 'museum']) {
-    const { component: Route, calls } = load('app/lobbies/[mode].tsx', { mode });
+    const { component: Route, calls } = load('app/lobbies/index.tsx', {}, { mode });
     const screen = Route();
     const buttons = nodes(screen.type(screen.props)).filter((node) => node.type.name === 'Button');
     const join = buttons.find((button) => button.props.label === 'lobbies.join');
     const joinPressable = join.type(join.props);
     assert.equal(joinPressable.props.disabled, false);
     joinPressable.props.onPress();
-    assert.equal(calls[0].pathname, '/lobbies/join');
-    assert.equal(calls[0].params.mode, mode);
+    assert.equal(calls[0], '/lobbies/join');
     const create = buttons.find((button) => button.props.label === 'lobbies.create');
     const createPressable = create.type(create.props);
     assert.equal(createPressable.props.disabled, mode === 'museum');
@@ -62,7 +156,13 @@ test('lobby buttons open Join in either mode and the catalog only in City mode',
   }
 });
 
-test('shared footer opens Explore and Personal Lobbies, including returning from Museum Join', () => {
+test('switching lobby mode updates state without navigating', () => {
+  const { component: Route, calls } = load('app/lobbies/index.tsx');
+  Route().props.onSelectMode('museum');
+  assert.deepEqual(calls, [{ setMode: 'museum' }]);
+});
+
+test('shared footer opens Explore and Personal Lobbies', () => {
   for (const mode of [undefined, 'city', 'museum']) {
     const { component: Chrome, calls } = load('src/components/AppChrome.tsx', { mode });
     const tree = Chrome({ activeTab: 'lobbies', children: 'Page content' });
@@ -74,8 +174,80 @@ test('shared footer opens Explore and Personal Lobbies, including returning from
     explore.props.onPress();
     assert.equal(calls[0], '/');
     lobbies.props.onPress();
-    assert.equal(calls[1].pathname, '/lobbies/[mode]');
-    assert.equal(calls[1].params.mode, mode === 'museum' ? 'museum' : 'city');
-    assert.equal(items.filter((node) => node.type === 'Pressable').length, 2);
+    assert.equal(calls[1], '/lobbies');
   }
+});
+
+test('startup opens login without making an identity request', (t) => {
+  const { useAuthStore } = loadModule(path.join(root, 'src/stores/authStore.ts'));
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', () => {
+    requests++;
+    return new Promise(() => {});
+  });
+  const layout = loadRoot({
+    state: useAuthStore.getState(),
+    restore: () => fetch('https://example.test/api/auth/me'),
+  });
+  const tree = layout.component();
+  assert.equal(requests, 0);
+  const guards = nodes(tree).filter((node) => node.type === 'Protected');
+  assert.deepEqual(guards.map((guard) => guard.props.guard), [true, false]);
+  assert.equal(guards[0].props.children.props.name, 'login');
+});
+
+test('root protects every route by session identity', () => {
+  const routes = ['index', 'lobbies/index', 'lobbies/create', 'lobbies/join', 'lobbies/settings/[gameId]'];
+  for (const [account, expected] of [[null, [true, false]], [{ id: 'account-id' }, [false, true]]]) {
+    const root = loadRoot({ account });
+    const tree = root.component();
+    const guards = nodes(tree).filter((node) => node.type === 'Protected');
+    assert.deepEqual(guards.map((guard) => guard.props.guard), expected);
+    assert.deepEqual(nodes(tree).filter((node) => node.type === 'Screen').map((node) => node.props.name), ['login', ...routes]);
+  }
+});
+
+test('login replaces the route only after the account is established', async () => {
+  let loaded;
+  const account = { id: 'account-id', email: 'explorer@example.test' };
+  loaded = loadLoginRoute({ signIn: async () => { loaded.state.account = account; } });
+  let login = nodes(loaded.component()).find((node) => node.type === 'LoginScreen');
+  login.props.onEmailChange('explorer@example.test');
+  login.props.onPasswordChange('test-only-value');
+  login = nodes(loaded.component()).find((node) => node.type === 'LoginScreen');
+  await login.props.onSubmit();
+  assert.deepEqual(loaded.calls, ['/']);
+
+  loaded = loadLoginRoute({ signIn: async () => {} });
+  login = nodes(loaded.component()).find((node) => node.type === 'LoginScreen');
+  login.props.onEmailChange('explorer@example.test');
+  login.props.onPasswordChange('test-only-value');
+  login = nodes(loaded.component()).find((node) => node.type === 'LoginScreen');
+  await login.props.onSubmit();
+  assert.deepEqual(loaded.calls, []);
+  assert.equal(nodes(loaded.component()).find((node) => node.type === 'LoginScreen').props.error, 'auth.signInFailed');
+});
+
+test('login distinguishes invalid credentials and suppresses duplicate submits', async () => {
+  let loaded;
+  loaded = loadLoginRoute({ signIn: async () => { throw new loaded.ApiError(401); } });
+  let login = nodes(loaded.component()).find((node) => node.type === 'LoginScreen');
+  login.props.onEmailChange('explorer@example.test');
+  login.props.onPasswordChange('test-only-value');
+  login = nodes(loaded.component()).find((node) => node.type === 'LoginScreen');
+  await login.props.onSubmit();
+  assert.equal(nodes(loaded.component()).find((node) => node.type === 'LoginScreen').props.error, 'auth.invalidCredentials');
+
+  let finish;
+  let calls = 0;
+  loaded = loadLoginRoute({ signIn: () => { calls++; return new Promise((resolve) => { finish = resolve; }); } });
+  login = nodes(loaded.component()).find((node) => node.type === 'LoginScreen');
+  login.props.onEmailChange('explorer@example.test');
+  login.props.onPasswordChange('test-only-value');
+  login = nodes(loaded.component()).find((node) => node.type === 'LoginScreen');
+  const first = login.props.onSubmit();
+  const duplicate = login.props.onSubmit();
+  assert.equal(calls, 1);
+  finish();
+  await Promise.all([first, duplicate]);
 });

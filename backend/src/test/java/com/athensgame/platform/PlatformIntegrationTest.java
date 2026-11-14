@@ -759,6 +759,41 @@ class PlatformIntegrationTest {
     }
 
     @Test
+    void localExpoOriginsCanAcquireCsrfLoginAndLogout() throws Exception {
+        String database = createDatabase();
+        try (var context = start(database, Map.of(
+                "spring.config.import", "",
+                "logging.level.org.springframework.security", "WARN"), "local")) {
+            try (var connection = connect(database);
+                 var statement = connection.prepareStatement(
+                         "UPDATE athens.accounts SET password_hash = ? WHERE email = 'user@athens.test'")) {
+                statement.setString(1, context.getBean(PasswordEncoder.class).encode(DEMO_USER_PASSWORD));
+                assertThat(statement.executeUpdate()).isEqualTo(1);
+            }
+            int port = port(context);
+            for (String origin : List.of("http://localhost:8081", "http://127.0.0.1:8081")) {
+                var client = client();
+                var csrf = send(client, request("http", port, "/api/auth/csrf")
+                        .header("Origin", origin).GET().build());
+                assertThat(csrf.statusCode()).isEqualTo(200);
+                assertThat(csrf.headers().firstValue("Access-Control-Allow-Origin")).contains(origin);
+                assertThat(csrf.headers().firstValue("Access-Control-Allow-Credentials")).contains("true");
+                var login = post(client, port, "/api/auth/login",
+                        "email=user%40athens.test&password=" + encode(DEMO_USER_PASSWORD),
+                        Map.of("Origin", origin, csrfHeader(csrf), csrfToken(csrf)));
+                assertThat(login.statusCode()).isEqualTo(200);
+                assertThat(get(client, port, "/api/auth/me").statusCode()).isEqualTo(200);
+                var refreshedCsrf = csrf(client, port);
+                assertThat(post(client, port, "/api/auth/logout", "",
+                        Map.of("Origin", origin)).statusCode()).isEqualTo(403);
+                assertThat(post(client, port, "/api/auth/logout", "",
+                        Map.of("Origin", origin, csrfHeader(refreshedCsrf), csrfToken(refreshedCsrf)))
+                        .statusCode()).isEqualTo(204);
+            }
+        }
+    }
+
+    @Test
     void csrfAndOriginFailuresDoNotInvalidateAnExistingSession() throws Exception {
         String database = createDatabase();
         try (var context = startDemo(database, DEMO_USER_PASSWORD, DEMO_ADMIN_PASSWORD, Map.of())) {

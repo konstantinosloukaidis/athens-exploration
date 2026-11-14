@@ -35,6 +35,8 @@ function loadModule(filename, overrides = {}) {
   vm.runInNewContext(source, {
     module, exports: module.exports, require: localRequire,
     process, URL, URLSearchParams, Headers, fetch: (...args) => fetch(...args),
+    addEventListener: (...args) => globalThis.addEventListener?.(...args),
+    removeEventListener: (...args) => globalThis.removeEventListener?.(...args),
   }, { filename });
   return module.exports;
 }

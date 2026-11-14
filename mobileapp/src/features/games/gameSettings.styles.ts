@@ -2,7 +2,9 @@ import { StyleSheet } from 'react-native';
 import { theme } from '../../theme/tokens';
 
 export const gameSettingsStyles = StyleSheet.create({
-  labels: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs },
+  gameCard: { gap: theme.spacing.md },
+  gameHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md },
+  gameTitle: { fontSize: 20, lineHeight: 28 },
   stats: { gap: theme.spacing.sm },
   parameters: { gap: 10 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.spacing.sm, justifyContent: 'space-between' },

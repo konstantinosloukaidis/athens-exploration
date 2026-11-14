@@ -41,6 +41,7 @@ export const chromeStyles = StyleSheet.create({
     borderWidth: 2,
     borderColor: theme.colors.primaryFixed,
   },
+  avatarFocused: { borderColor: theme.colors.primaryContainer },
   avatar: { width: 32, height: 32, borderRadius: theme.radii.pill },
   navigation: {
     height: 80,

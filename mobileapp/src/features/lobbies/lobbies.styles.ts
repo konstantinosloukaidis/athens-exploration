@@ -19,7 +19,5 @@ export const lobbyStyles = StyleSheet.create({
   cardHeading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: theme.spacing.sm },
   cardTitle: { flex: 1, fontSize: 17 },
   details: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm, marginTop: 12 },
-  availability: { paddingHorizontal: 8 },
-  inviteCode: { marginTop: 12 },
   enterButton: { marginTop: 14 },
 });

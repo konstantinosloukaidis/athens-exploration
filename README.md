@@ -107,6 +107,11 @@ Login failures and anonymous identity requests return HTTP 401 without redirects
 Cookies are HttpOnly and SameSite=Lax, and Secure when the request uses HTTPS.
 CSRF protection applies to login and logout as well as other unsafe requests.
 
+The `local` profile additionally allows the Expo web origins
+`http://localhost:8081` and `http://127.0.0.1:8081`. If
+`AUTH_ALLOWED_ORIGINS` is explicitly configured, include the frontend's exact
+origin in that list. Backend configuration changes require a backend restart.
+
 ## Personal lobbies API
 
 `GET /api/lobbies?mode=city` and `GET /api/lobbies?mode=museum` return the

@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '../..');
 const baseUrl = 'https://example.test';
 const csrf = (token) => Response.json({ token, headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' });
 
-function setup(t, responses) {
+function setup(t, responses, unauthorized) {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     calls.push({ url, options });
@@ -19,9 +19,18 @@ function setup(t, responses) {
   const { HttpClient, ApiError } = loadModule(path.join(root, 'src/api/client.ts'));
   const { AuthApi } = loadModule(path.join(root, 'src/api/auth.ts'));
   const { LobbiesApi } = loadModule(path.join(root, 'src/api/lobbies.ts'));
+  const { GamesApi } = loadModule(path.join(root, 'src/api/games.ts'));
   const { AdminApi } = loadModule(path.join(root, 'src/api/admin.ts'));
-  const client = new HttpClient(`${baseUrl}///`);
-  return { client, auth: new AuthApi(client), lobbies: new LobbiesApi(client), admin: new AdminApi(client), ApiError, calls };
+  const client = new HttpClient(`${baseUrl}///`, unauthorized);
+  return {
+    client,
+    auth: new AuthApi(client),
+    lobbies: new LobbiesApi(client),
+    games: new GamesApi(client),
+    admin: new AdminApi(client),
+    ApiError,
+    calls,
+  };
 }
 
 test('auth preserves form encoding, session cookies and fresh CSRF tokens', async (t) => {
@@ -64,6 +73,85 @@ test('domain clients return the backend DTOs and keep personal lobbies scoped by
     `${baseUrl}/api/admin/accounts`,
   ]);
   assert.ok(calls.every((call) => call.options.method === 'GET' && call.options.credentials === 'include'));
+});
+
+test('prepared-game clients use mode-filtered catalog and UUID detail endpoints', async (t) => {
+  const game = {
+    id: '00000000-0000-4000-8000-000000000001',
+    version: 2,
+    mode: 'city',
+    title: 'Prepared game',
+    description: 'Backend description',
+    demo: true,
+    settings: {
+      durationMinutes: 30,
+      playerCapacity: 2,
+      threadCount: 2,
+      locationsPerThread: [2, 1],
+      maxActiveThreads: 1,
+      optionalFollowUpsUnscored: true,
+      teamCount: 1,
+      playersPerTeam: 2,
+    },
+  };
+  const { games, calls } = setup(t, [Response.json([game]), Response.json(game)]);
+  assert.deepEqual(await games.list('city'), [game]);
+  assert.deepEqual(await games.details(game.id), game);
+  assert.deepEqual(calls.map((call) => call.url), [
+    `${baseUrl}/api/games?mode=city`,
+    `${baseUrl}/api/games/${game.id}`,
+  ]);
+});
+
+test('lobby creation and joining send backend request fields with fresh CSRF tokens', async (t) => {
+  const game = { id: 'game-id', version: 3, mode: 'city', title: 'Prepared game' };
+  const lobby = {
+    id: 'lobby-id',
+    game,
+    status: 'waiting',
+    capacity: 2,
+    playerCount: 1,
+    followUpsEnabled: true,
+    everyoneReady: false,
+    participants: [],
+    playSessionId: null,
+    startedAt: null,
+    deadline: null,
+  };
+  const { lobbies, calls } = setup(t, [
+    csrf('create-csrf'), Response.json(lobby, { status: 201 }),
+    csrf('join-csrf'), Response.json(lobby),
+  ]);
+  assert.deepEqual(await lobbies.create({ gameId: game.id, version: game.version, followUpsEnabled: true }), lobby);
+  assert.deepEqual(await lobbies.join('invitation-token'), lobby);
+  assert.deepEqual(calls.map((call) => call.url), [
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies`,
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/join`,
+  ]);
+  assert.equal(calls[1].options.headers.get('Content-Type'), 'application/json');
+  assert.equal(calls[1].options.headers.get('X-CSRF-TOKEN'), 'create-csrf');
+  assert.deepEqual(JSON.parse(calls[1].options.body), {
+    gameId: game.id,
+    version: game.version,
+    followUpsEnabled: true,
+  });
+  assert.equal(calls[3].options.headers.get('X-CSRF-TOKEN'), 'join-csrf');
+  assert.deepEqual(JSON.parse(calls[3].options.body), { invitationToken: 'invitation-token' });
+});
+
+test('lobby write failures reject with the backend status instead of empty success data', async (t) => {
+  const { lobbies, ApiError } = setup(t, [
+    csrf('create-csrf'), new Response(null, { status: 500 }),
+    csrf('join-csrf'), new Response(null, { status: 400 }),
+  ]);
+  await assert.rejects(
+    lobbies.create({ gameId: 'game-id', version: 1, followUpsEnabled: true }),
+    (error) => error instanceof ApiError && error.status === 500,
+  );
+  await assert.rejects(
+    lobbies.join('invalid-token'),
+    (error) => error instanceof ApiError && error.status === 400,
+  );
 });
 
 test('failed CSRF acquisition prevents login and preserves the HTTP status', async (t) => {
@@ -128,4 +216,111 @@ test('base URL validation still rejects missing, malformed and credential-bearin
     assert.throws(() => new HttpClient(url), /must be an HTTP\(S\) URL/);
   }
   assert.throws(() => new HttpClient('not a URL'));
+});
+
+test('protected 401 notifies with its request revision and preserves the rejected status', async (t) => {
+  const notified = [];
+  const { client, ApiError } = setup(t, [new Response(null, { status: 401 })], {
+    capture: () => 12,
+    notify: (revision) => notified.push(revision),
+  });
+  await assert.rejects(client.get('/api/lobbies'), (error) => error instanceof ApiError && error.status === 401);
+  assert.deepEqual(notified, [12]);
+});
+
+test('login, CSRF, and non-401 failures do not notify', async (t) => {
+  const notified = [];
+  const { client } = setup(t, [
+    csrf('login-csrf'), new Response(null, { status: 401 }),
+    new Response(null, { status: 401 }),
+    new Response(null, { status: 403 }),
+  ], {
+    capture: () => 2,
+    notify: (revision) => notified.push(revision),
+  });
+  await assert.rejects(client.request('/api/auth/login', { method: 'POST' }));
+  await assert.rejects(client.request('/api/auth/csrf'));
+  await assert.rejects(client.get('/api/lobbies'));
+  assert.deepEqual(notified, []);
+});
+
+test('a stale protected 401 cannot notify the newer session revision', async (t) => {
+  let release;
+  let revision = 5;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const notified = [];
+  t.mock.method(globalThis, 'fetch', async () => {
+    await gate;
+    return new Response(null, { status: 401 });
+  });
+  const { HttpClient } = loadModule(path.join(root, 'src/api/client.ts'));
+  const client = new HttpClient(baseUrl, {
+    capture: () => revision,
+    notify: (captured) => {
+      if (captured === revision) notified.push(captured);
+    },
+  });
+  const request = client.get('/api/lobbies');
+  revision += 1;
+  release();
+  await assert.rejects(request);
+  assert.deepEqual(notified, []);
+});
+
+function sessionClientWithState() {
+  const originalUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
+  process.env.EXPO_PUBLIC_API_BASE_URL = baseUrl;
+  const state = {
+    account: { id: 'old-account', email: 'old@example.test' },
+    status: 'authenticated',
+    revision: 3,
+    setSession(account, status) {
+      this.account = account;
+      this.status = status;
+      this.revision += 1;
+    },
+  };
+  const gameSetup = { selectedGameId: 'game-id' };
+  const lobbyMode = { mode: 'museum', refreshVersion: 4 };
+  try {
+    const { getSessionClient } = loadModule(path.join(root, 'src/api/sessionClient.ts'), {
+      '../stores/authStore': { useAuthStore: { getState: () => state } },
+      '../stores/gameSetupStore': { useGameSetupStore: { setState: (value) => Object.assign(gameSetup, value) } },
+      '../stores/lobbyModeStore': { useLobbyModeStore: { setState: (value) => Object.assign(lobbyMode, value) } },
+    });
+    return { client: getSessionClient(), state, gameSetup, lobbyMode, originalUrl };
+  } finally {
+    if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_API_BASE_URL;
+    else process.env.EXPO_PUBLIC_API_BASE_URL = originalUrl;
+  }
+}
+
+test('domain 401 invalidates once and resets game and lobby state', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 401 }));
+  const { client, state, gameSetup, lobbyMode } = sessionClientWithState();
+  await assert.rejects(client.get('/api/lobbies'));
+  assert.equal(state.account, null);
+  assert.equal(state.status, 'anonymous');
+  assert.equal(state.revision, 4);
+  assert.deepEqual(gameSetup, { selectedGameId: null });
+  assert.deepEqual(lobbyMode, { mode: 'city', refreshVersion: 0 });
+});
+
+test('a domain 401 from an older revision preserves the newer account and selections', async (t) => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  t.mock.method(globalThis, 'fetch', async () => {
+    await gate;
+    return new Response(null, { status: 401 });
+  });
+  const { client, state, gameSetup, lobbyMode } = sessionClientWithState();
+  const request = client.get('/api/lobbies');
+  const account = { id: 'new-account', email: 'new@example.test' };
+  state.setSession(account, 'authenticated');
+  release();
+  await assert.rejects(request);
+  assert.equal(state.account, account);
+  assert.equal(state.status, 'authenticated');
+  assert.deepEqual(gameSetup, { selectedGameId: 'game-id' });
+  assert.deepEqual(lobbyMode, { mode: 'museum', refreshVersion: 4 });
 });

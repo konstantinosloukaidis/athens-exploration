@@ -7,5 +7,7 @@ server:
   port: ${API_PORT:8080}
 
 platform:
+  auth:
+    allowed-origins: ${AUTH_ALLOWED_ORIGINS:http://localhost:8080,http://127.0.0.1:8080,http://localhost:8081,http://127.0.0.1:8081}
   database:
     host: 127.0.0.1

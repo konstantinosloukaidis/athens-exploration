@@ -5,28 +5,35 @@ import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import IconLabel from '../../components/IconLabel';
+import Notice from '../../components/Notice';
 import Tabs from '../../components/Tabs';
+import type { LobbyMode, LobbySummary } from '../../models/lobby';
 import { sharedStyles } from '../../theme/styles';
 import LobbyCard from './LobbyCard';
 import { lobbyStyles as styles } from './lobbies.styles';
-import type { LobbyMode, LobbyPreview } from './types';
 
 type PersonalLobbiesScreenProps = {
   mode: LobbyMode;
-  lobbies: LobbyPreview[];
+  lobbies: LobbySummary[];
+  loading: boolean;
+  error?: string;
   onSelectMode(mode: LobbyMode): void;
   onCreateLobby?: () => void;
   onJoinLobby?: () => void;
-  onOpenLobby?: (lobby: LobbyPreview) => void;
+  onOpenLobby?: (lobby: LobbySummary) => void;
+  onRetry?(): void;
 };
 
 export default function PersonalLobbiesScreen({
   mode,
   lobbies,
+  loading,
+  error,
   onSelectMode,
   onCreateLobby,
   onJoinLobby,
   onOpenLobby,
+  onRetry,
 }: PersonalLobbiesScreenProps) {
   const { t } = useTranslation();
 
@@ -42,7 +49,9 @@ export default function PersonalLobbiesScreen({
             <Text style={[sharedStyles.heading, styles.title]}>{t('lobbies.title')}</Text>
             <Text style={[sharedStyles.body, styles.subtitle]}>{t('lobbies.subtitle')}</Text>
           </View>
-          <Badge label={t('lobbies.activeCount', { count: lobbies.length })} tone="highlight" style={styles.activeCount} />
+          {!loading && !error && (
+            <Badge label={t('lobbies.activeCount', { count: lobbies.length })} tone="highlight" style={styles.activeCount} />
+          )}
         </View>
 
         <Tabs<LobbyMode>
@@ -61,7 +70,14 @@ export default function PersonalLobbiesScreen({
           <Button label={t('lobbies.join')} icon="vpn-key" variant="outline" onPress={onJoinLobby} style={styles.action} />
         </View>
 
-        {lobbies.length === 0 ? (
+        {loading ? (
+          <Text style={sharedStyles.body}>{t('api.loading')}</Text>
+        ) : error ? (
+          <>
+            <Notice icon="error" title={t('api.requestFailedTitle')} description={error} tone="error" />
+            <Button label={t('api.retry')} onPress={onRetry} style={styles.action} />
+          </>
+        ) : lobbies.length === 0 ? (
           <EmptyState icon="explore" title={t('lobbies.emptyTitle')} description={t('lobbies.emptyBody')} />
         ) : (
           <View style={styles.lobbies}>

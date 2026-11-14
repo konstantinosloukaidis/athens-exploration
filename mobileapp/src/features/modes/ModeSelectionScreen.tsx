@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 import AppChrome from '../../components/AppChrome';
 import ImageCard from '../../components/ImageCard';
+import type { LobbyMode } from '../../models/lobby';
 import { sharedStyles } from '../../theme/styles';
-import type { LobbyMode } from '../lobbies/types';
 
 const cityImage = require('../../../assets/modes/city.jpg');
 const museumImage = require('../../../assets/modes/museum.jpg');

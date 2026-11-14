@@ -4,19 +4,18 @@ import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import IconLabel from '../../components/IconLabel';
+import type { LobbySummary } from '../../models/lobby';
 import { sharedStyles } from '../../theme/styles';
 import { lobbyStyles as styles } from './lobbies.styles';
-import type { LobbyPreview } from './types';
 
 type LobbyCardProps = {
-  lobby: LobbyPreview;
-  onOpenLobby?: (lobby: LobbyPreview) => void;
+  lobby: LobbySummary;
+  onOpenLobby?: (lobby: LobbySummary) => void;
 };
 
 const statusLabels = {
-  inRoute: 'lobbies.inRoute',
   waiting: 'lobbies.waiting',
-  slotOpen: 'lobbies.slotOpen',
+  inRoute: 'lobbies.inRoute',
 } as const;
 
 export default function LobbyCard({ lobby, onOpenLobby }: LobbyCardProps) {
@@ -34,13 +33,7 @@ export default function LobbyCard({ lobby, onOpenLobby }: LobbyCardProps) {
           label={t(lobby.isGameMaster ? 'lobbies.gameMaster' : 'lobbies.invitedExplorer')}
         />
         <IconLabel icon="groups" label={t('lobbies.playerCount', { count: lobby.playerCount, capacity: lobby.capacity })} />
-        {lobby.availability && (
-          <Badge label={t(`lobbies.${lobby.availability}`)} tone="highlight" style={styles.availability} />
-        )}
       </View>
-      {lobby.inviteCode && (
-        <Text style={[sharedStyles.detail, styles.inviteCode]}>{t('lobbies.inviteCode', { code: lobby.inviteCode })}</Text>
-      )}
       <Button
         label={t('lobbies.enter')}
         icon="arrow-forward"

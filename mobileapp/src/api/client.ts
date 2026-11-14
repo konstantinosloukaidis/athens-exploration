@@ -4,6 +4,11 @@ type CsrfToken = {
   parameterName: string;
 };
 
+type UnauthorizedObserver = {
+  capture(): number;
+  notify(revision: number): void;
+};
+
 export class ApiError extends Error {
   constructor(readonly status: number) {
     super(`Athens API request failed (${status})`);
@@ -13,7 +18,10 @@ export class ApiError extends Error {
 export class HttpClient {
   private readonly baseUrl: string;
 
-  constructor(baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL) {
+  constructor(
+    baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL,
+    private readonly unauthorized?: UnauthorizedObserver,
+  ) {
     if (!baseUrl) {
       throw new Error('Set EXPO_PUBLIC_API_BASE_URL to the backend URL');
     }
@@ -32,6 +40,7 @@ export class HttpClient {
 
   async request(path: string, options: RequestInit = {}): Promise<Response> {
     const method = (options.method ?? 'GET').toUpperCase();
+    const revision = this.unauthorized?.capture();
     const headers = new Headers(options.headers);
     if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
       const csrf = await this.get<CsrfToken>('/api/auth/csrf', { signal: options.signal });
@@ -44,7 +53,15 @@ export class HttpClient {
       credentials: 'include',
       headers,
     });
-    if (!response.ok) throw new ApiError(response.status);
+    if (!response.ok) {
+      if (
+        response.status === 401
+        && path !== '/api/auth/login'
+        && path !== '/api/auth/csrf'
+        && revision !== undefined
+      ) this.unauthorized?.notify(revision);
+      throw new ApiError(response.status);
+    }
     return response;
   }
 }

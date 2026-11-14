@@ -1,24 +1,65 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import type { ReactNode } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, findNodeHandle, Image, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ApiError } from '../api/client';
+import { signOut } from '../features/auth/session';
+import { useAuthStore } from '../stores/authStore';
 import { theme } from '../theme/tokens';
 import { chromeStyles as styles } from './AppChrome.styles';
+import ProfileMenu from './ProfileMenu';
 
 const brandLogo = require('../../assets/ui/brand-logo.png');
 const profileAvatar = require('../../assets/ui/profile-avatar.jpg');
 
 type AppChromeProps = {
   activeTab: 'explore' | 'lobbies';
-  children: ReactNode;
+  children: React.ReactNode;
 };
 
 export default function AppChrome({ activeTab, children }: AppChromeProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { mode } = useLocalSearchParams();
+  const account = useAuthStore((state) => state.account);
+  const [profileVisible, setProfileVisible] = useState(false);
+  const [profileFocused, setProfileFocused] = useState(false);
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [logoutError, setLogoutError] = useState<string>();
+  const logoutInFlight = useRef(false);
+  const profileToggle = useRef<React.ElementRef<typeof Pressable>>(null);
+  const wasProfileVisible = useRef(false);
+
+  useEffect(() => {
+    if (wasProfileVisible.current && !profileVisible && profileToggle.current) {
+      if (Platform.OS === 'web') {
+        (profileToggle.current as unknown as { focus?: () => void }).focus?.();
+      } else {
+        const handle = findNodeHandle(profileToggle.current);
+        if (handle != null) AccessibilityInfo.setAccessibilityFocus(handle);
+      }
+    }
+    wasProfileVisible.current = profileVisible;
+  }, [profileVisible]);
+
+  const handleLogout = async () => {
+    if (logoutInFlight.current) return;
+    logoutInFlight.current = true;
+    setLogoutPending(true);
+    setLogoutError(undefined);
+    try {
+      await signOut();
+      setProfileVisible(false);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) setProfileVisible(false);
+      else setLogoutError('auth.logoutFailed');
+    } finally {
+      logoutInFlight.current = false;
+      setLogoutPending(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -33,11 +74,33 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
             <Text style={styles.languageCode}>{t('header.languageCode')}</Text>
             <MaterialIcons name="expand-more" size={18} color={theme.colors.outline} />
           </View>
-          <View style={styles.avatarRing} accessible accessibilityLabel={t('header.profileAlt')}>
-            <Image source={profileAvatar} style={styles.avatar} />
-          </View>
+          <Pressable
+            ref={profileToggle}
+            onPress={() => setProfileVisible((visible) => !visible)}
+            onFocus={() => setProfileFocused(true)}
+            onBlur={() => setProfileFocused(false)}
+            accessibilityRole="button"
+            accessibilityLabel={t('header.profileAlt')}
+            accessibilityState={{ expanded: profileVisible }}
+            style={({ pressed }) => [
+              styles.avatarRing,
+              profileFocused && styles.avatarFocused,
+              pressed && styles.pressedNavigationItem,
+            ]}
+          >
+            <Image source={profileAvatar} style={styles.avatar} accessible={false} />
+          </Pressable>
         </View>
       </View>
+
+      <ProfileMenu
+        visible={profileVisible}
+        email={account?.email ?? ''}
+        pending={logoutPending}
+        error={logoutError}
+        onDismiss={() => setProfileVisible(false)}
+        onLogout={handleLogout}
+      />
 
       {children}
 
@@ -59,7 +122,7 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
           </Text>
         </Pressable>
         <Pressable
-          onPress={() => router.navigate({ pathname: '/lobbies/[mode]', params: { mode: mode === 'museum' ? 'museum' : 'city' } })}
+          onPress={() => router.navigate('/lobbies')}
           accessibilityRole="tab"
           accessibilityLabel={t('navigation.lobbies')}
           accessibilityState={{ selected: activeTab === 'lobbies' }}

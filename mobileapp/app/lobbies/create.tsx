@@ -1,27 +1,59 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { ApiError } from '../../src/api/client';
+import { GamesApi } from '../../src/api/games';
+import { getSessionClient } from '../../src/api/sessionClient';
 import GameCatalogScreen from '../../src/features/games/GameCatalogScreen';
-import { findGamePreview } from '../../src/features/games/previewData';
+import type { PreparedGame } from '../../src/models/game';
 import { useGameSetupStore } from '../../src/stores/gameSetupStore';
 
 export default function CreateLobbyRoute() {
   const router = useRouter();
   const { gameId } = useLocalSearchParams();
-  const game = findGamePreview(gameId);
+  const { t } = useTranslation();
   const selectGame = useGameSetupStore((state) => state.selectGame);
+  const api = useMemo(() => new GamesApi(getSessionClient()), []);
+  const [games, setGames] = useState<PreparedGame[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>();
+  const [retryVersion, setRetryVersion] = useState(0);
 
   useEffect(() => {
-    if (game) selectGame(game.id);
-  }, [game, selectGame]);
+    let active = true;
+    setLoading(true);
+    setError(undefined);
+    api.list('city').then((result) => {
+      if (active) setGames(result);
+    }).catch((requestError: unknown) => {
+      if (!active) return;
+      setError(requestError instanceof ApiError
+        ? t('api.requestFailed', { status: requestError.status })
+        : t('api.networkFailed'));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [api, retryVersion, t]);
 
-  if (gameId !== undefined && !game) return <Redirect href="/lobbies/create" />;
+  useEffect(() => {
+    if (typeof gameId === 'string' && games.some((game) => game.id === gameId)) {
+      selectGame(gameId);
+    }
+  }, [gameId, games, selectGame]);
 
   return (
     <GameCatalogScreen
+      games={games}
+      loading={loading}
+      error={error}
+      onRetry={() => setRetryVersion((version) => version + 1)}
       onConfigure={(selectedId) => router.push({ pathname: '/lobbies/settings/[gameId]', params: { gameId: selectedId } })}
       onBack={() => {
         if (router.canGoBack()) router.back();
-        else router.replace({ pathname: '/lobbies/[mode]', params: { mode: 'city' } });
+        else router.replace('/lobbies');
       }}
     />
   );

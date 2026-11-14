@@ -4,31 +4,41 @@ import { ScrollView, Text, View } from 'react-native';
 import AppChrome from '../../components/AppChrome';
 import Badge from '../../components/Badge';
 import Button from '../../components/Button';
-import CardMedia from '../../components/CardMedia';
+import EmptyState from '../../components/EmptyState';
 import ExpandableCard from '../../components/ExpandableCard';
-import IconLabel from '../../components/IconLabel';
 import Notice from '../../components/Notice';
 import PageHeading from '../../components/PageHeading';
 import type { GameId } from '../../models/game';
+import type { PreparedGame } from '../../models/game';
 import { useGameSetupStore } from '../../stores/gameSetupStore';
 import { sharedStyles } from '../../theme/styles';
 import { catalogReducer } from './catalogState';
 import { gameCatalogStyles as styles } from './gameCatalog.styles';
-import { gameCatalogPreviews } from './previewData';
 
 type GameCatalogScreenProps = {
+  games: PreparedGame[];
+  loading: boolean;
+  error?: string;
   onBack(): void;
+  onRetry?(): void;
   onConfigure?: (gameId: GameId) => void;
 };
 
-export default function GameCatalogScreen({ onBack, onConfigure }: GameCatalogScreenProps) {
+export default function GameCatalogScreen({
+  games,
+  loading,
+  error,
+  onBack,
+  onRetry,
+  onConfigure,
+}: GameCatalogScreenProps) {
   const { t } = useTranslation();
   const selectedGameId = useGameSetupStore((state) => state.selectedGameId);
   const selectGame = useGameSetupStore((state) => state.selectGame);
-  const [expandedIds, dispatch] = useReducer(catalogReducer, [selectedGameId]);
+  const [expandedIds, dispatch] = useReducer(catalogReducer, []);
 
   useEffect(() => {
-    dispatch({ type: 'expand', id: selectedGameId });
+    if (selectedGameId) dispatch({ type: 'expand', id: selectedGameId });
   }, [selectedGameId]);
 
   return (
@@ -41,32 +51,41 @@ export default function GameCatalogScreen({ onBack, onConfigure }: GameCatalogSc
           title={t('gameCatalog.title')}
           description={t('gameCatalog.description')}
         />
-        <View style={styles.mode}>
-          <IconLabel icon="near-me" label={t('lobbies.cityTab')} />
-          <Badge label={t('gameCatalog.validated')} tone="success" />
-        </View>
-        <Text style={[sharedStyles.body, styles.previewHint]}>{t('gameCatalog.previewHint')}</Text>
-
-        {gameCatalogPreviews.map((game) => {
-          const key = `gameCatalog.games.${game.id}`;
+        {loading ? (
+          <Text style={sharedStyles.body}>{t('api.loading')}</Text>
+        ) : error ? (
+          <>
+            <Notice icon="error" title={t('api.requestFailedTitle')} description={error} tone="error" />
+            <Button label={t('api.retry')} onPress={onRetry} style={styles.action} />
+          </>
+        ) : games.length === 0 ? (
+          <EmptyState icon="explore" title={t('gameCatalog.emptyTitle')} description={t('gameCatalog.emptyBody')} />
+        ) : games.map((game) => {
           const selected = selectedGameId === game.id;
           const expanded = expandedIds.includes(game.id);
+          const structure = game.mode === 'city'
+            ? t('gameCatalog.structure', {
+              count: game.settings.threadCount,
+              threads: game.settings.threadCount,
+              locations: game.settings.locationsPerThread.reduce((total, count) => total + count, 0),
+            })
+            : t('gameCatalog.questions', { count: game.settings.questionCount });
           return (
             <ExpandableCard
               key={game.id}
-              title={t(`${key}.title`)}
-              media={<CardMedia image={game.image} caption={t(`${key}.district`)} accessibilityLabel={t(`${key}.title`)} style={styles.media} captionStyle={styles.caption} />}
+              title={game.title}
               summary={
                 <View style={styles.badges}>
-                  <Badge icon="alt-route" label={t('gameCatalog.structure', { threads: 2, locations: 3 })} style={styles.badge} />
-                  <Badge icon="schedule" label={t('gameCatalog.duration', { minutes: 30 })} style={styles.badge} />
-                  <Badge icon="groups" label={t('gameCatalog.cooperative')} style={styles.badge} />
+                  {game.demo && <Badge label={t('gameCatalog.demo')} tone="highlight" style={styles.badge} />}
+                  <Badge icon="alt-route" label={structure} style={styles.badge} />
+                  <Badge icon="schedule" label={t('gameCatalog.duration', { minutes: game.settings.durationMinutes })} style={styles.badge} />
+                  <Badge icon="groups" label={t('gameCatalog.capacity', { count: game.settings.playerCapacity })} style={styles.badge} />
                 </View>
               }
               expanded={expanded}
               selected={selected}
               selectedLabel={t('gameCatalog.selected')}
-              toggleLabel={t(expanded ? 'gameCatalog.collapse' : 'gameCatalog.expand', { title: t(`${key}.title`) })}
+              toggleLabel={t(expanded ? 'gameCatalog.collapse' : 'gameCatalog.expand', { title: game.title })}
               onToggle={() => dispatch({ type: 'toggle', id: game.id })}
               footer={
                 <Button
@@ -82,15 +101,10 @@ export default function GameCatalogScreen({ onBack, onConfigure }: GameCatalogSc
                 />
               }
             >
-              <Text style={[sharedStyles.body, styles.body]}>{t(`${key}.description`)}</Text>
-              <View style={styles.threads}>
-                <Text style={[sharedStyles.body, styles.thread]}>{t(`${key}.threadA`)}</Text>
-                <Text style={[sharedStyles.body, styles.thread]}>{t(`${key}.threadB`)}</Text>
-              </View>
+              <Text style={[sharedStyles.body, styles.body]}>{game.description}</Text>
             </ExpandableCard>
           );
         })}
-        <Notice icon="info" title={t('gameCatalog.nextTitle')} description={t('gameCatalog.nextDescription')} />
       </ScrollView>
     </AppChrome>
   );

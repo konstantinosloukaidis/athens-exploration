@@ -11,13 +11,11 @@ No registration, password reset, backend changes, or new credential persistence.
 ## Authentication and routing
 
 A root authentication gate protects all existing application routes. A public
-login route is available only when unauthenticated. Startup checks
-`GET /api/auth/me` before rendering protected content:
-
-- A valid session restores the account and allows the existing initial route.
-- HTTP 401 shows login.
-- Connectivity or other server errors show a retryable initialization error,
-  not an incorrect invalid-credentials message.
+login route is available only when unauthenticated. As clarified by the user
+after implementation, startup shows login immediately without requesting
+`GET /api/auth/me`, even if a backend session cookie exists. Identity is fetched
+only after a successful explicit login; automatic session restoration is not
+part of this flow.
 
 Use a small in-memory authentication store for account and lifecycle state.
 Passwords remain local to the login form and are never stored or logged.
@@ -74,8 +72,8 @@ authentication lifecycle about protected-request 401 responses.
 
 ## Verification
 
-Add focused tests under `mobileapp/tests/` for startup restoration and 401,
-retryable initialization errors, successful and failed login, guarded navigation,
+Add focused tests under `mobileapp/tests/` for login-first startup without identity
+requests, successful and failed login, guarded navigation,
 profile-menu interactions, successful/failed/expired logout, and user-state
 cleanup. Reuse the project's existing Node test conventions.
 
