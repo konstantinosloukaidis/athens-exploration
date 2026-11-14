@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-// Inspect real component props without requiring a native renderer.
+// Load TypeScript modules without requiring a native renderer.
 function loadModule(filename, overrides = {}) {
   const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
@@ -32,7 +32,10 @@ function loadModule(filename, overrides = {}) {
     }
     return require(name);
   };
-  vm.runInNewContext(source, { module, exports: module.exports, require: localRequire }, { filename });
+  vm.runInNewContext(source, {
+    module, exports: module.exports, require: localRequire,
+    process, URL, URLSearchParams, Headers, fetch: (...args) => fetch(...args),
+  }, { filename });
   return module.exports;
 }
 

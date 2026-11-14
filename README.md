@@ -313,5 +313,43 @@ loopback URL for iOS, or the development machine's LAN address for a physical
 device only after deliberately enabling appropriate access. The default backend
 is loopback-only, so changing the URL alone does not expose it to a physical device.
 `EXPO_PUBLIC_API_BASE_URL` is bundled into the app and must not contain
-credentials. `mobileapp/src/api.ts` provides typed login, current-account and
-logout calls using the backend's CSRF/session-cookie contract.
+credentials. Import API clients directly from their domain modules:
+
+- `AuthApi`: login, current account, and logout (`src/api/auth.ts`).
+- `LobbiesApi.list(mode)`: personal City/Museum lobbies (`src/api/lobbies.ts`).
+- `AdminApi.listAccounts()`: the ADMIN-only account listing (`src/api/admin.ts`).
+
+Pass a shared `HttpClient` from `src/api/client.ts` to the clients needed by the
+application. There is no central API facade or endpoint registry to maintain.
+`ApiError.status` exposes unsuccessful HTTP responses; network and
+response-parsing errors propagate to the caller.
+
+Data types live separately in `mobileapp/src/models/` (account, lobby, and game
+models), not inside API modules. Shared screen state lives in small
+domain-specific Zustand stores under `mobileapp/src/stores/`. The game-setup
+store shares the selected game between catalog and settings and retains it when
+reopening the catalog; card expansion and text inputs remain local.
+
+The store is in-memory, not a persisted API cache or offline gameplay engine.
+City gameplay remains online-only. App-restart persistence, queued offline
+actions, and synchronization are not implemented by choosing Zustand alone.
+
+Add implemented backend endpoints to the corresponding domain module, using
+`src/api/client.ts` for requests instead of duplicating fetch, cookies, or CSRF
+handling. The transport obtains a fresh CSRF token before each state-changing
+request and accepts standard `RequestInit` options; callers of endpoints returning
+no content do not parse JSON. Do not add placeholder endpoints or wire preview
+screens until their backend contracts and integration are approved.
+
+### Update the local preview on save
+
+Keep `npm run start` running in `mobileapp` and open the app in Expo Go or a
+development build. React Native Fast Refresh is enabled by default: saving a
+component, stylesheet, or imported module updates the connected preview without
+exporting or redeploying the app.
+
+If changes do not appear, press `m` in the Expo terminal to open the device's
+developer menu and select **Enable Fast Refresh** if it is disabled. Press `r`
+for a manual reload. App configuration or native dependency changes can require
+restarting Expo or rebuilding the development client; static exports do not
+update on save.

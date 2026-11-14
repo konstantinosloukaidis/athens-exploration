@@ -1,4 +1,4 @@
-export type LobbyMode = 'city' | 'museum';
+export type { LobbyMode } from '../../models/lobby';
 
 export type LobbyPreview = {
   id: string;

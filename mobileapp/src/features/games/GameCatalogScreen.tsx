@@ -1,4 +1,4 @@
-import { useReducer } from 'react';
+import { useEffect, useReducer } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 import AppChrome from '../../components/AppChrome';
@@ -9,20 +9,27 @@ import ExpandableCard from '../../components/ExpandableCard';
 import IconLabel from '../../components/IconLabel';
 import Notice from '../../components/Notice';
 import PageHeading from '../../components/PageHeading';
+import type { GameId } from '../../models/game';
+import { useGameSetupStore } from '../../stores/gameSetupStore';
 import { sharedStyles } from '../../theme/styles';
 import { catalogReducer } from './catalogState';
 import { gameCatalogStyles as styles } from './gameCatalog.styles';
-import { gameCatalogPreviews, type GameId } from './previewData';
+import { gameCatalogPreviews } from './previewData';
 
 type GameCatalogScreenProps = {
   onBack(): void;
   onConfigure?: (gameId: GameId) => void;
-  initialGameId?: GameId;
 };
 
-export default function GameCatalogScreen({ onBack, onConfigure, initialGameId = 'plaka' }: GameCatalogScreenProps) {
+export default function GameCatalogScreen({ onBack, onConfigure }: GameCatalogScreenProps) {
   const { t } = useTranslation();
-  const [state, dispatch] = useReducer(catalogReducer, { selectedId: initialGameId, expandedIds: [initialGameId] });
+  const selectedGameId = useGameSetupStore((state) => state.selectedGameId);
+  const selectGame = useGameSetupStore((state) => state.selectGame);
+  const [expandedIds, dispatch] = useReducer(catalogReducer, [selectedGameId]);
+
+  useEffect(() => {
+    dispatch({ type: 'expand', id: selectedGameId });
+  }, [selectedGameId]);
 
   return (
     <AppChrome activeTab="lobbies">
@@ -42,8 +49,8 @@ export default function GameCatalogScreen({ onBack, onConfigure, initialGameId =
 
         {gameCatalogPreviews.map((game) => {
           const key = `gameCatalog.games.${game.id}`;
-          const selected = state.selectedId === game.id;
-          const expanded = state.expandedIds.includes(game.id);
+          const selected = selectedGameId === game.id;
+          const expanded = expandedIds.includes(game.id);
           return (
             <ExpandableCard
               key={game.id}
@@ -69,7 +76,7 @@ export default function GameCatalogScreen({ onBack, onConfigure, initialGameId =
                   variant={selected ? 'primary' : 'outline'}
                   onPress={selected
                     ? onConfigure ? () => onConfigure(game.id) : undefined
-                    : () => dispatch({ type: 'select', id: game.id })}
+                    : () => selectGame(game.id)}
                   style={styles.action}
                   labelStyle={styles.actionLabel}
                 />

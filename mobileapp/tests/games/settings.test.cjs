@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { test } = require('node:test');
+const { beforeEach, test } = require('node:test');
 const React = require('react');
 const i18next = require('i18next');
 const loadModule = require('../helpers/loadModule.cjs');
@@ -8,11 +8,22 @@ const en = require('../../src/i18n/locales/en.json');
 const el = require('../../src/i18n/locales/el.json');
 
 const root = path.resolve(__dirname, '../..');
+const { useGameSetupStore: store } = loadModule(path.join(root, 'src/stores/gameSetupStore.ts'));
+const storeModule = { useGameSetupStore: (selector) => selector(store.getState()) };
+beforeEach(() => store.setState(store.getInitialState(), true));
 const i18n = i18next.createInstance();
 i18n.init({ lng: 'el', fallbackLng: 'en', returnEmptyString: false, initAsync: false, resources: { en: { translation: en }, el: { translation: el } } });
 const overrides = {
   'react-i18next': { useTranslation: () => ({ t: i18n.t.bind(i18n) }) },
   '../../components/AppChrome': { default: 'AppChrome' },
+  '../../stores/gameSetupStore': storeModule,
+  '../../src/stores/gameSetupStore': storeModule,
+  '../../../src/stores/gameSetupStore': storeModule,
+  react: {
+    ...React,
+    useEffect: (effect) => effect(),
+    useReducer: (_reducer, initial) => [initial, () => {}],
+  },
 };
 const { gameCatalogPreviews } = loadModule(path.join(root, 'src/features/games/previewData.ts'));
 
@@ -47,7 +58,7 @@ function route(filename, gameId, canGoBack = true) {
 test('every catalog game opens its own settings and preserves selection when changing games', () => {
   for (const game of gameCatalogPreviews) {
     const catalog = route('app/lobbies/create.tsx', game.id);
-    assert.equal(catalog.tree.props.initialGameId, game.id);
+    assert.equal(store.getState().selectedGameId, game.id);
     catalog.tree.props.onConfigure(game.id);
     assert.equal(catalog.calls[0].pathname, '/lobbies/settings/[gameId]');
     assert.equal(catalog.calls[0].params.gameId, game.id);
@@ -62,28 +73,31 @@ test('every catalog game opens its own settings and preserves selection when cha
     const destination = directSettings.calls[0];
     assert.equal(destination.pathname, '/lobbies/create');
     assert.equal(destination.params.gameId, game.id);
-    assert.equal(route('app/lobbies/create.tsx', destination.params.gameId).tree.props.initialGameId, game.id);
+    route('app/lobbies/create.tsx', destination.params.gameId);
+    assert.equal(store.getState().selectedGameId, game.id);
   }
 });
 
 test('unknown, missing and repeated settings IDs redirect instead of showing a different game', () => {
+  store.getState().selectGame('acropolis');
   for (const id of [undefined, '', 'museum', 'PLAKA', ['plaka', 'agora']]) {
     const settings = route('app/lobbies/settings/[gameId].tsx', id);
     assert.equal(settings.tree.type, 'Redirect');
     assert.equal(settings.tree.props.href, '/lobbies/create');
     assert.deepEqual(settings.calls, []);
     if (id !== undefined) assert.equal(route('app/lobbies/create.tsx', id).tree.type, 'Redirect');
+    assert.equal(store.getState().selectedGameId, 'acropolis');
   }
 });
 
 test('catalog restores the chosen game as selected and expanded, and configures that game', () => {
   const Screen = loadModule(path.join(root, 'src/features/games/GameCatalogScreen.tsx'), {
     ...overrides,
-    react: { ...React, useReducer: (_reducer, initial) => [initial, () => {}] },
   }).default;
   for (const game of gameCatalogPreviews) {
+    store.getState().selectGame(game.id);
     const calls = [];
-    const tree = Screen({ initialGameId: game.id, onBack() {}, onConfigure: (id) => calls.push(id) });
+    const tree = Screen({ onBack() {}, onConfigure: (id) => calls.push(id) });
     const cards = elements(tree).filter((element) => element.type.name === 'ExpandableCard');
     const selected = cards.filter((card) => card.props.selected);
     assert.equal(selected.length, 1);
@@ -92,6 +106,37 @@ test('catalog restores the chosen game as selected and expanded, and configures 
     selected[0].props.footer.props.onPress();
     assert.deepEqual(calls, [game.id]);
   }
+});
+
+test('catalog selection is shared with settings and survives reopening without route parameters', () => {
+  let expansion;
+  const Screen = loadModule(path.join(root, 'src/features/games/GameCatalogScreen.tsx'), {
+    ...overrides,
+    react: {
+      ...React,
+      useEffect: (effect) => effect(),
+      useReducer: (reducer, initial) => {
+        expansion ??= initial;
+        return [expansion, (action) => { expansion = reducer(expansion, action); }];
+      },
+    },
+  }).default;
+  const cards = () => elements(Screen({ onBack() {} })).filter((element) => element.type.name === 'ExpandableCard');
+  cards().find((card) => card.props.title === en.gameCatalog.games.acropolis.title).props.onToggle();
+  assert.equal(store.getState().selectedGameId, 'plaka');
+  cards().find((card) => card.props.title === en.gameCatalog.games.agora.title).props.footer.props.onPress();
+  assert.equal(store.getState().selectedGameId, 'agora');
+  cards();
+  assert.ok(cards().find((card) => card.props.selected).props.expanded);
+
+  const settings = route('app/lobbies/settings/[gameId].tsx', store.getState().selectedGameId);
+  assert.equal(settings.tree.props.game.id, 'agora');
+  settings.tree.props.onChangeGame();
+  const reopened = route('app/lobbies/create.tsx');
+  expansion = undefined;
+  const selected = elements(reopened.tree.type(reopened.tree.props)).find((element) => element.type.name === 'ExpandableCard' && element.props.selected);
+  assert.equal(selected.props.title, en.gameCatalog.games.agora.title);
+  assert.equal(selected.props.expanded, true);
 });
 
 test('settings render the selected summary, fixed City parameters and disabled creation with Greek fallback', () => {

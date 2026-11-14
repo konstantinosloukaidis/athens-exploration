@@ -6,22 +6,22 @@ const loadModule = require('../helpers/loadModule.cjs');
 const { catalogReducer } = loadModule(path.resolve(__dirname, '../../src/features/games/catalogState.ts'));
 const snapshot = (state) => JSON.parse(JSON.stringify(state));
 
-test('toggling details does not change selection or other expanded cards', () => {
-  const initial = { selectedId: 'plaka', expandedIds: ['plaka'] };
+test('toggling details preserves other expanded cards without mutating state', () => {
+  const initial = ['plaka'];
   const expanded = catalogReducer(initial, { type: 'toggle', id: 'acropolis' });
-  assert.deepEqual(snapshot(expanded), { selectedId: 'plaka', expandedIds: ['plaka', 'acropolis'] });
+  assert.deepEqual(snapshot(expanded), ['plaka', 'acropolis']);
   const collapsed = catalogReducer(expanded, { type: 'toggle', id: 'acropolis' });
   assert.deepEqual(snapshot(collapsed), initial);
-  assert.deepEqual(initial.expandedIds, ['plaka']);
+  assert.deepEqual(initial, ['plaka']);
 });
 
-test('selecting a collapsed game replaces the selection and expands it', () => {
-  const selected = catalogReducer({ selectedId: 'plaka', expandedIds: ['plaka'] }, { type: 'select', id: 'agora' });
-  assert.deepEqual(snapshot(selected), { selectedId: 'agora', expandedIds: ['plaka', 'agora'] });
+test('expanding the selected game preserves other expanded cards', () => {
+  const expanded = catalogReducer(['plaka'], { type: 'expand', id: 'agora' });
+  assert.deepEqual(snapshot(expanded), ['plaka', 'agora']);
 });
 
-test('selecting an expanded game does not duplicate expansion entries', () => {
-  const state = { selectedId: 'plaka', expandedIds: ['plaka', 'acropolis'] };
-  const selected = catalogReducer(state, { type: 'select', id: 'acropolis' });
-  assert.deepEqual(snapshot(selected), { selectedId: 'acropolis', expandedIds: ['plaka', 'acropolis'] });
+test('expanding an already expanded game does not duplicate entries', () => {
+  const state = ['plaka', 'acropolis'];
+  const expanded = catalogReducer(state, { type: 'expand', id: 'acropolis' });
+  assert.deepEqual(snapshot(expanded), ['plaka', 'acropolis']);
 });

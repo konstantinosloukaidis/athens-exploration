@@ -9,9 +9,9 @@ import IconButton from '../../components/IconButton';
 import Notice from '../../components/Notice';
 import PageHeading from '../../components/PageHeading';
 import SummaryCard from '../../components/SummaryCard';
+import type { GamePreview } from '../../models/game';
 import { sharedStyles } from '../../theme/styles';
 import { gameSettingsStyles as styles } from './gameSettings.styles';
-import type { GamePreview } from './previewData';
 
 type GameSettingsScreenProps = {
   game: GamePreview;

@@ -1,25 +1,12 @@
-export type CatalogState = {
-  selectedId: string;
-  expandedIds: string[];
-};
+import type { GameId } from '../../models/game';
 
 type CatalogAction = {
-  type: 'toggle' | 'select';
-  id: string;
+  type: 'toggle' | 'expand';
+  id: GameId;
 };
 
-export function catalogReducer(state: CatalogState, action: CatalogAction): CatalogState {
-  const expanded = state.expandedIds.includes(action.id);
-  if (action.type === 'toggle') {
-    return {
-      ...state,
-      expandedIds: expanded
-        ? state.expandedIds.filter((id) => id !== action.id)
-        : [...state.expandedIds, action.id],
-    };
-  }
-  return {
-    selectedId: action.id,
-    expandedIds: expanded ? state.expandedIds : [...state.expandedIds, action.id],
-  };
+export function catalogReducer(expandedIds: GameId[], action: CatalogAction): GameId[] {
+  const expanded = expandedIds.includes(action.id);
+  if (action.type === 'toggle' && expanded) return expandedIds.filter((id) => id !== action.id);
+  return expanded ? expandedIds : [...expandedIds, action.id];
 }
