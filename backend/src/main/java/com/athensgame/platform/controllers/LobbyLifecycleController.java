@@ -6,7 +6,11 @@ import com.athensgame.platform.models.AccountUserDetails;
 import com.athensgame.platform.models.LobbyLifecycleViews.InvitationDetails;
 import com.athensgame.platform.models.LobbyLifecycleViews.LobbyDetails;
 import com.athensgame.platform.services.LobbyLifecycleService;
-import tools.jackson.databind.JsonNode;
+import com.athensgame.platform.models.LobbyLifecycleRequests.CreateLobby;
+import com.athensgame.platform.models.LobbyLifecycleRequests.JoinLobby;
+import com.athensgame.platform.models.LobbyLifecycleRequests.SetReadiness;
+import com.athensgame.platform.models.LobbyLifecycleRequests.StartLobby;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +35,7 @@ public class LobbyLifecycleController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     LobbyDetails create(
-            @AuthenticationPrincipal AccountUserDetails account, @RequestBody(required = false) JsonNode request) {
+            @AuthenticationPrincipal AccountUserDetails account, @Valid @RequestBody CreateLobby request) {
         return lifecycle.create(account.id(), request);
     }
 
@@ -47,7 +51,7 @@ public class LobbyLifecycleController {
 
     @PostMapping("/join")
     LobbyDetails join(
-            @AuthenticationPrincipal AccountUserDetails account, @RequestBody(required = false) JsonNode request) {
+            @AuthenticationPrincipal AccountUserDetails account, @Valid @RequestBody JoinLobby request) {
         return lifecycle.join(account.id(), request);
     }
 
@@ -55,7 +59,7 @@ public class LobbyLifecycleController {
     LobbyDetails readiness(
             @AuthenticationPrincipal AccountUserDetails account,
             @PathVariable UUID lobbyId,
-            @RequestBody(required = false) JsonNode request) {
+            @Valid @RequestBody SetReadiness request) {
         return lifecycle.readiness(account.id(), lobbyId, request);
     }
 
@@ -63,7 +67,7 @@ public class LobbyLifecycleController {
     LobbyDetails start(
             @AuthenticationPrincipal AccountUserDetails account,
             @PathVariable UUID lobbyId,
-            @RequestBody(required = false) JsonNode request) {
-        return lifecycle.start(account.id(), lobbyId, request);
+            @RequestBody(required = false) StartLobby request) {
+        return lifecycle.start(account.id(), lobbyId);
     }
 }

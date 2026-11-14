@@ -4,19 +4,21 @@ import java.util.UUID;
 
 import com.athensgame.platform.models.LobbyLifecycleViews.InvitationDetails;
 import com.athensgame.platform.models.LobbyLifecycleViews.LobbyDetails;
-import tools.jackson.databind.JsonNode;
+import com.athensgame.platform.models.LobbyLifecycleRequests.CreateLobby;
+import com.athensgame.platform.models.LobbyLifecycleRequests.JoinLobby;
+import com.athensgame.platform.models.LobbyLifecycleRequests.SetReadiness;
 
 public interface LobbyLifecycleService {
 
-    LobbyDetails create(UUID accountId, JsonNode request);
+    LobbyDetails create(UUID accountId, CreateLobby request);
 
     LobbyDetails details(UUID accountId, UUID lobbyId);
 
     InvitationDetails invitation(UUID accountId, UUID lobbyId);
 
-    LobbyDetails join(UUID accountId, JsonNode request);
+    LobbyDetails join(UUID accountId, JoinLobby request);
 
-    LobbyDetails readiness(UUID accountId, UUID lobbyId, JsonNode request);
+    LobbyDetails readiness(UUID accountId, UUID lobbyId, SetReadiness request);
 
-    LobbyDetails start(UUID accountId, UUID lobbyId, JsonNode request);
+    LobbyDetails start(UUID accountId, UUID lobbyId);
 }

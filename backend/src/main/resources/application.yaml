@@ -11,6 +11,10 @@ spring:
       connection-timeout: 5000
       validation-timeout: 3000
       initialization-fail-timeout: 5000
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
   jpa:
     open-in-view: false
     hibernate:

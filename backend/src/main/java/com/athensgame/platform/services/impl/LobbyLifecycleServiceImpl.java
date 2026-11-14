@@ -4,12 +4,14 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import com.athensgame.platform.entities.Lobby;
 import com.athensgame.platform.entities.LobbyMembership;
 import com.athensgame.platform.entities.PlaySession;
+import com.athensgame.platform.models.LobbyLifecycleRequests.CreateLobby;
+import com.athensgame.platform.models.LobbyLifecycleRequests.JoinLobby;
+import com.athensgame.platform.models.LobbyLifecycleRequests.SetReadiness;
 import com.athensgame.platform.models.LobbyLifecycleViews.InvitationDetails;
 import com.athensgame.platform.models.LobbyLifecycleViews.LobbyDetails;
 import com.athensgame.platform.models.LobbyLifecycleViews.Participant;
@@ -24,7 +26,6 @@ import com.athensgame.platform.repositories.LobbyStateRepository;
 import com.athensgame.platform.repositories.PlaySessionRepository;
 import com.athensgame.platform.services.LobbyLifecycleService;
 import com.athensgame.platform.services.PreparedGameService;
-import tools.jackson.databind.JsonNode;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -61,19 +62,16 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     @Override
     @Transactional
-    public LobbyDetails create(UUID accountId, JsonNode request) {
+    public LobbyDetails create(UUID accountId, CreateLobby request) {
         requireAccountLock(accountId);
-        requireFields(request, Set.of("gameId", "version", "followUpsEnabled"));
-        UUID gameId = uuid(request, "gameId");
-        int version = positiveInt(request, "version");
-        var game = preparedGames.requireAvailable(gameId, version);
+        var game = preparedGames.requireAvailable(request.gameId(), request.version());
         if (!game.isComplete()) {
             throw notFound("Prepared game is unavailable");
         }
 
         GameMode mode = game.mode();
-        boolean followUpsEnabled = optionalBoolean(request, "followUpsEnabled")
-                .orElse(mode == GameMode.CITY);
+        boolean followUpsEnabled =
+                request.followUpsEnabled() != null ? request.followUpsEnabled() : mode == GameMode.CITY;
         if (mode == GameMode.MUSEUM && followUpsEnabled) {
             throw badRequest("Museum follow-ups are not supported");
         }
@@ -115,9 +113,8 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     @Override
     @Transactional
-    public LobbyDetails join(UUID accountId, JsonNode request) {
-        requireFields(request, Set.of("invitationToken"));
-        String token = requiredText(request, "invitationToken");
+    public LobbyDetails join(UUID accountId, JoinLobby request) {
+        String token = request.invitationToken();
         UUID lobbyId = lobbies.findLobbyIdByInvitationToken(token)
                 .orElseThrow(() -> notFound("Invitation is unavailable"));
 
@@ -153,10 +150,9 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     @Override
     @Transactional
-    public LobbyDetails readiness(UUID accountId, UUID lobbyId, JsonNode request) {
+    public LobbyDetails readiness(UUID accountId, UUID lobbyId, SetReadiness request) {
         requireAccountLock(accountId);
-        requireFields(request, Set.of("ready"));
-        boolean ready = requiredBoolean(request, "ready");
+        boolean ready = request.ready();
         Lobby lobby = lockLobby(lobbyId);
         requireMember(lobby.id(), accountId);
         if (lobby.mode() != GameMode.CITY) {
@@ -173,8 +169,7 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     @Override
     @Transactional
-    public LobbyDetails start(UUID accountId, UUID lobbyId, JsonNode request) {
-        requireEmptyObject(request);
+    public LobbyDetails start(UUID accountId, UUID lobbyId) {
         requireAccountLock(accountId);
         Lobby lobby = lockLobby(lobbyId);
         LobbyMembership requester = requireMember(lobby.id(), accountId);
@@ -263,64 +258,6 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
                 session == null ? null : session.id(),
                 session == null ? null : session.startedAt(),
                 session == null ? null : session.deadline());
-    }
-
-    private static void requireFields(JsonNode request, Set<String> allowed) {
-        if (request == null || !request.isObject()) {
-            throw badRequest("A JSON object is required");
-        }
-        request.propertyNames().forEach(field -> {
-            if (!allowed.contains(field)) {
-                throw badRequest("Unsupported field: " + field);
-            }
-        });
-    }
-
-    private static void requireEmptyObject(JsonNode request) {
-        if (request == null) {
-            return;
-        }
-        requireFields(request, Set.of());
-    }
-
-    private static UUID uuid(JsonNode request, String field) {
-        String value = requiredText(request, field);
-        try {
-            return UUID.fromString(value);
-        } catch (IllegalArgumentException exception) {
-            throw badRequest(field + " must be a UUID");
-        }
-    }
-
-    private static int positiveInt(JsonNode request, String field) {
-        JsonNode value = request.get(field);
-        if (value == null || !value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() < 1) {
-            throw badRequest(field + " must be a positive integer");
-        }
-        return value.intValue();
-    }
-
-    private static String requiredText(JsonNode request, String field) {
-        JsonNode value = request.get(field);
-        if (value == null || !value.isTextual() || value.textValue().isBlank()) {
-            throw badRequest(field + " is required");
-        }
-        return value.textValue();
-    }
-
-    private static boolean requiredBoolean(JsonNode request, String field) {
-        JsonNode value = request.get(field);
-        if (value == null || !value.isBoolean()) {
-            throw badRequest(field + " must be a boolean");
-        }
-        return value.booleanValue();
-    }
-
-    private static java.util.Optional<Boolean> optionalBoolean(JsonNode request, String field) {
-        if (!request.has(field)) {
-            return java.util.Optional.empty();
-        }
-        return java.util.Optional.of(requiredBoolean(request, field));
     }
 
     private static ResponseStatusException badRequest(String message) {
