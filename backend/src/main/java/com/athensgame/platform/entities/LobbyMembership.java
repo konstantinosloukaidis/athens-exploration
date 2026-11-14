@@ -36,6 +36,12 @@ public class LobbyMembership {
     @Column(name = "is_game_master", nullable = false)
     private boolean gameMaster;
 
+    @Column(name = "ready", nullable = false)
+    private boolean ready;
+
+    @Column(name = "team_number", nullable = false)
+    private int teamNumber;
+
     @Column(name = "joined_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime joinedAt;
 
@@ -49,6 +55,15 @@ public class LobbyMembership {
         this.mode = lobby.modeReference();
         this.active = active;
         this.gameMaster = gameMaster;
+        this.ready = lobby.mode() == GameMode.MUSEUM;
+        this.teamNumber = 1;
+    }
+
+    public LobbyMembership(
+            UUID id, Lobby lobby, UUID accountId, boolean active, boolean gameMaster, boolean ready, int teamNumber) {
+        this(id, lobby, accountId, active, gameMaster);
+        this.ready = ready;
+        this.teamNumber = teamNumber;
     }
 
     public UUID id() {
@@ -73,6 +88,18 @@ public class LobbyMembership {
 
     public boolean gameMaster() {
         return gameMaster;
+    }
+
+    public boolean ready() {
+        return ready;
+    }
+
+    public int teamNumber() {
+        return teamNumber;
+    }
+
+    public void ready(boolean ready) {
+        this.ready = ready;
     }
 
     public OffsetDateTime joinedAt() {

@@ -36,6 +36,18 @@ public class Lobby {
     @Column(name = "capacity", nullable = false)
     private int capacity;
 
+    @Column(name = "selected_game_id")
+    private UUID selectedGameId;
+
+    @Column(name = "selected_game_version")
+    private Integer selectedGameVersion;
+
+    @Column(name = "follow_ups_enabled")
+    private Boolean followUpsEnabled;
+
+    @Column(name = "invitation_token", nullable = false, unique = true, length = 36)
+    private String invitationToken;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -51,6 +63,22 @@ public class Lobby {
         this.title = title;
         this.status = status;
         this.capacity = capacity;
+        this.invitationToken = UUID.randomUUID().toString();
+    }
+
+    public Lobby(
+            UUID id,
+            Mode mode,
+            String title,
+            LobbyState status,
+            int capacity,
+            UUID selectedGameId,
+            int selectedGameVersion,
+            boolean followUpsEnabled) {
+        this(id, mode, title, status, capacity);
+        this.selectedGameId = selectedGameId;
+        this.selectedGameVersion = selectedGameVersion;
+        this.followUpsEnabled = followUpsEnabled;
     }
 
     public UUID id() {
@@ -75,6 +103,26 @@ public class Lobby {
 
     public int capacity() {
         return capacity;
+    }
+
+    public UUID selectedGameId() {
+        return selectedGameId;
+    }
+
+    public Integer selectedGameVersion() {
+        return selectedGameVersion;
+    }
+
+    public Boolean followUpsEnabled() {
+        return followUpsEnabled;
+    }
+
+    public String invitationToken() {
+        return invitationToken;
+    }
+
+    public void status(LobbyState status) {
+        this.status = status;
     }
 
     public OffsetDateTime createdAt() {

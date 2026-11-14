@@ -7,3 +7,19 @@ databaseChangeLog:
             path: sql/platform-schema.sql
             relativeToChangelogFile: true
             splitStatements: true
+  - changeSet:
+      id: prepared-games
+      author: athens
+      changes:
+        - sqlFile:
+            path: sql/prepared-games.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+  - changeSet:
+      id: lobby-lifecycle
+      author: athens
+      changes:
+        - sqlFile:
+            path: sql/lobby-lifecycle.sql
+            relativeToChangelogFile: true
+            splitStatements: true

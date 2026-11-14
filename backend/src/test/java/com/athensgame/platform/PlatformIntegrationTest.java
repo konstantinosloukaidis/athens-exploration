@@ -75,7 +75,7 @@ class PlatformIntegrationTest {
                 var tables = statement.executeQuery(
                         "SELECT count(*) FROM pg_tables WHERE schemaname = 'athens'");
                 tables.next();
-                assertThat(tables.getInt(1)).isEqualTo(9);
+                assertThat(tables.getInt(1)).isEqualTo(15);
                 var indexes = statement.executeQuery("""
                         SELECT count(*) FROM pg_indexes
                         WHERE schemaname = 'athens'
@@ -209,14 +209,18 @@ class PlatformIntegrationTest {
                     "UPDATE athens.account_role SET role_id = ? WHERE account_id = ?")) {
                 statement.setObject(1, unknown);
                 statement.setObject(2, UUID.fromString("00000000-0000-0000-0000-000000000101"));
-                assertThatThrownBy(statement::executeUpdate).isInstanceOf(java.sql.SQLException.class);
+                assertThatThrownBy(statement::executeUpdate)
+                        .isInstanceOfSatisfying(java.sql.SQLException.class,
+                                error -> assertThat(error.getSQLState()).isEqualTo("23503"));
             }
             assertThatThrownBy(() -> insertLobbyWithReferenceIds(connection, UUID.randomUUID(), unknown,
                     lookupId(connection, "lobby_statuses", "WAITING")))
-                    .isInstanceOf(java.sql.SQLException.class);
+                    .isInstanceOfSatisfying(java.sql.SQLException.class,
+                            error -> assertThat(error.getSQLState()).isEqualTo("23503"));
             assertThatThrownBy(() -> insertLobbyWithReferenceIds(connection, UUID.randomUUID(),
                     lookupId(connection, "game_modes", "CITY"), unknown))
-                    .isInstanceOf(java.sql.SQLException.class);
+                    .isInstanceOfSatisfying(java.sql.SQLException.class,
+                            error -> assertThat(error.getSQLState()).isEqualTo("23503"));
         }
     }
 
@@ -1089,12 +1093,13 @@ class PlatformIntegrationTest {
     private void insertLobbyWithReferenceIds(Connection connection, UUID id, UUID modeId, UUID statusId)
             throws Exception {
         try (var statement = connection.prepareStatement("""
-                INSERT INTO athens.lobbies (id, mode_id, title, status_id, capacity)
-                VALUES (?, ?, 'Unknown reference', ?, 2)
+                INSERT INTO athens.lobbies (id, mode_id, title, status_id, capacity, invitation_token)
+                VALUES (?, ?, 'Unknown reference', ?, 2, ?)
                 """)) {
             statement.setObject(1, id);
             statement.setObject(2, modeId);
             statement.setObject(3, statusId);
+            statement.setString(4, UUID.randomUUID().toString());
             statement.executeUpdate();
         }
     }
@@ -1108,9 +1113,9 @@ class PlatformIntegrationTest {
             int capacity,
             OffsetDateTime createdAt) throws Exception {
         try (var statement = connection.prepareStatement("""
-                INSERT INTO athens.lobbies (id, mode_id, title, status_id, capacity, created_at)
+                INSERT INTO athens.lobbies (id, mode_id, title, status_id, capacity, created_at, invitation_token)
                 VALUES (?, (SELECT id FROM athens.game_modes WHERE name = ?), ?,
-                        (SELECT id FROM athens.lobby_statuses WHERE name = ?), ?, ?)
+                        (SELECT id FROM athens.lobby_statuses WHERE name = ?), ?, ?, ?)
                 """)) {
             statement.setObject(1, id);
             statement.setString(2, mode);
@@ -1118,6 +1123,7 @@ class PlatformIntegrationTest {
             statement.setString(4, status);
             statement.setInt(5, capacity);
             statement.setObject(6, createdAt);
+            statement.setString(7, UUID.randomUUID().toString());
             statement.executeUpdate();
         }
     }
@@ -1127,8 +1133,8 @@ class PlatformIntegrationTest {
             throws Exception {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO athens.lobby_memberships
-                (id, lobby_id, account_id, mode_id, active, is_game_master)
-                VALUES (?, ?, ?, (SELECT id FROM athens.game_modes WHERE name = ?), ?, ?)
+                (id, lobby_id, account_id, mode_id, active, is_game_master, ready, team_number)
+                VALUES (?, ?, ?, (SELECT id FROM athens.game_modes WHERE name = ?), ?, ?, ?, ?)
                 """)) {
             statement.setObject(1, UUID.randomUUID());
             statement.setObject(2, lobbyId);
@@ -1136,6 +1142,8 @@ class PlatformIntegrationTest {
             statement.setString(4, mode);
             statement.setBoolean(5, active);
             statement.setBoolean(6, gameMaster);
+            statement.setBoolean(7, "MUSEUM".equals(mode));
+            statement.setInt(8, "MUSEUM".equals(mode) && !gameMaster ? 2 : 1);
             statement.executeUpdate();
         }
     }

@@ -131,8 +131,42 @@ capacity two. Initialization is transactional and idempotent: existing fixture
 lobbies are skipped without changing their titles, membership state or progress.
 The shared Museum fixture is skipped if either default account already has a
 current Museum membership. Fixture writes are disabled when `prod` or
-`production` is active. The endpoint remains read-only; lobby creation, joining,
-readiness and gameplay are not implemented here.
+`production` is active. Listing remains read-only.
+
+## Prepared games and lobby lifecycle
+
+All endpoints require authentication; mutations also require CSRF.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/games?mode=city\|museum` | Mode-filtered prepared catalog |
+| `GET /api/games/{id}` | Safe metadata and supported settings |
+| `POST /api/lobbies` | Create a waiting lobby as participating GM |
+| `GET /api/lobbies/{id}` | Member-only details and shared start state |
+| `GET /api/lobbies/{id}/invitation` | Member-only private invitation token |
+| `POST /api/lobbies/join` | Join by `invitationToken` |
+| `PUT /api/lobbies/{id}/readiness` | Set the caller's City `ready` state |
+| `POST /api/lobbies/{id}/start` | Explicit GM start |
+
+Creation accepts `gameId`, `version` and optional `followUpsEnabled`. Capacity is
+two. City uses one cooperative Team and manual readiness; Museum uses two
+one-Player Teams and automatic readiness. Joining never auto-starts. Start freezes
+private content/rules once, with a 30-minute deadline unchanged by retries.
+Museum support ends at this shared start contract; gameplay is not implemented.
+Public responses exclude answers, target coordinates and internal AI markers.
+
+Complete fictional English/Greek prepared content is opt-in:
+
+```bash
+cd backend
+JAVA_HOME=$(/usr/libexec/java_home -F -v 25) \
+  ./mvnw -B spring-boot:run -Dspring-boot.run.profiles=local,prepared-game-fixtures
+```
+
+Demo content is excluded from production, and repeated initialization preserves
+existing content. The earlier listing-only lobby fixtures are not silently
+attached to prepared games; use the catalog and creation endpoint for a complete
+lobby flow.
 
 ## Run the backend from IntelliJ
 

@@ -113,7 +113,7 @@ public class LobbyFixturesConfiguration {
             Lobby lobby = lobbies.saveAndFlush(new Lobby(
                     SHARED_MUSEUM, mode, "Fixture: Museum - Shared Preview", waiting, 2));
             memberships.saveAndFlush(new LobbyMembership(UUID.randomUUID(), lobby, user.id(), true, true));
-            memberships.saveAndFlush(new LobbyMembership(UUID.randomUUID(), lobby, admin.id(), true, false));
+            memberships.saveAndFlush(new LobbyMembership(UUID.randomUUID(), lobby, admin.id(), true, false, true, 2));
             log.info("Created waiting Museum lobby fixture {}", SHARED_MUSEUM);
         }
 
