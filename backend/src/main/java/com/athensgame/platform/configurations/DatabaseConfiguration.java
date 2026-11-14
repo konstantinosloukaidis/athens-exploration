@@ -1,4 +1,4 @@
-package com.athensgame.platform;
+package com.athensgame.platform.configurations;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

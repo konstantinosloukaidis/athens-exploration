@@ -1,5 +1,7 @@
-package com.athensgame.platform.auth;
+package com.athensgame.platform.controllers;
 
+import com.athensgame.platform.models.AccountIdentity;
+import com.athensgame.platform.models.AccountUserDetails;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,8 +19,8 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    AccountRepository.Identity me(@AuthenticationPrincipal AccountRepository.AccountUserDetails account) {
-        return new AccountRepository.Identity(account.id(), account.email());
+    AccountIdentity me(@AuthenticationPrincipal AccountUserDetails account) {
+        return new AccountIdentity(account.id(), account.email());
     }
 
     record CsrfResponse(String token, String headerName, String parameterName) {

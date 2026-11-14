@@ -4,6 +4,20 @@ The platform provides a PostgreSQL-backed Spring Boot API, email/password
 authentication, persistent server sessions and an Expo mobile technical shell.
 Gameplay, designed screens and real-user onboarding remain out of scope.
 
+## Backend structure
+
+The [backend package](backend/src/main/java/com/athensgame/platform/) uses these layers:
+
+- `repositories/` -- SQL and persistence.
+- `services/` -- service interfaces.
+- `services/impl/` -- service implementations and authentication/bootstrap logic.
+- `controllers/` -- HTTP endpoints.
+- `configurations/` -- Spring configuration and validated settings.
+- `models/` -- account projections and the serialized session principal.
+
+Controllers call services; services use repositories. The application entry point
+remains `PlatformApplication`.
+
 ## Requirements and configuration
 
 - Docker Desktop or a compatible local Docker Engine with Compose.
@@ -85,6 +99,10 @@ accounts only; USER receives 403 and anonymous callers receive 401.
 Login failures and anonymous identity requests return HTTP 401 without redirects.
 Cookies are HttpOnly and SameSite=Lax, and Secure when the request uses HTTPS.
 CSRF protection applies to login and logout as well as other unsafe requests.
+
+Migration V5 expires existing login sessions once because the serialized principal
+moved packages. Accounts, passwords and roles are preserved; clients sign in again.
+Subsequent backend restarts still preserve unexpired sessions.
 
 ### Optional demo accounts
 

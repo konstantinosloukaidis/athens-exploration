@@ -63,7 +63,7 @@ class PlatformIntegrationTest {
             var response = readiness(context);
             assertThat(response.statusCode()).isEqualTo(200);
             assertThat(response.body()).isEqualTo("{\"status\":\"UP\"}");
-            assertThat(migrationCount(connection)).isEqualTo(4);
+            assertThat(migrationCount(connection)).isEqualTo(5);
             try (var statement = connection.createStatement()) {
                 var tables = statement.executeQuery(
                         "SELECT count(*) FROM pg_tables WHERE schemaname = 'athens'");
@@ -84,7 +84,7 @@ class PlatformIntegrationTest {
         }
         try (var context = start(database, Map.of()); var connection = connect(database)) {
             assertThat(readiness(context).statusCode()).isEqualTo(200);
-            assertThat(migrationCount(connection)).isEqualTo(4);
+            assertThat(migrationCount(connection)).isEqualTo(5);
             try (var statement = connection.createStatement();
                  var result = statement.executeQuery("SELECT id FROM athens.persistence_probe")) {
                 assertThat(result.next()).isTrue();
@@ -144,14 +144,14 @@ class PlatformIntegrationTest {
                 statement.execute("INSERT INTO athens.persistence_probe VALUES (1)");
             }
         }
-        var brokenMigration = directory.resolve("V5__broken.sql");
+        var brokenMigration = directory.resolve("V6__broken.sql");
         try {
             Files.writeString(brokenMigration, "CREATE TABLE athens.broken (id INVALID_TYPE);");
             assertThatThrownBy(() -> start(database, Map.of(
                     "spring.flyway.locations", "classpath:db/migration,filesystem:" + directory)))
-                    .hasStackTraceContaining("V5__broken.sql");
+                    .hasStackTraceContaining("V6__broken.sql");
             try (var connection = connect(database)) {
-                assertThat(migrationCount(connection)).isEqualTo(4);
+                assertThat(migrationCount(connection)).isEqualTo(5);
                 try (var statement = connection.createStatement();
                      var result = statement.executeQuery("SELECT id FROM athens.persistence_probe")) {
                     assertThat(result.next()).isTrue();
@@ -375,6 +375,35 @@ class PlatformIntegrationTest {
             assertThat(getWithCookie(client(), port, "/api/auth/me",
                     cookieHeader(expiringLogin.headers().firstValue("Set-Cookie").orElseThrow())).statusCode())
                     .isEqualTo(401);
+        }
+    }
+
+    @Test
+    void packageRefactorExpiresExistingSessionsWithoutResettingAccounts() throws Exception {
+        String database = createDatabase();
+        String cookie;
+        try (var context = startDemo(database, DEMO_USER_PASSWORD, DEMO_ADMIN_PASSWORD,
+                Map.of("spring.flyway.target", "4"))) {
+            var client = client();
+            int port = port(context);
+            var csrf = csrf(client, port);
+            var login = login(client, port, "user@athens.test", DEMO_USER_PASSWORD, csrfToken(csrf));
+            assertThat(login.statusCode()).isEqualTo(200);
+            cookie = cookieHeader(login.headers().firstValue("Set-Cookie").orElseThrow());
+            assertThat(get(client, port, "/api/auth/me").statusCode()).isEqualTo(200);
+        }
+        try (var context = startDemo(database, DEMO_USER_PASSWORD, DEMO_ADMIN_PASSWORD, Map.of());
+             var connection = connect(database);
+             var statement = connection.createStatement();
+             var accounts = statement.executeQuery("SELECT count(*) FROM athens.accounts")) {
+            int port = port(context);
+            assertThat(getWithCookie(client(), port, "/api/auth/me", cookie).statusCode()).isEqualTo(401);
+            accounts.next();
+            assertThat(accounts.getInt(1)).isEqualTo(2);
+            var client = client();
+            var csrf = csrf(client, port);
+            assertThat(login(client, port, "user@athens.test", DEMO_USER_PASSWORD, csrfToken(csrf))
+                    .statusCode()).isEqualTo(200);
         }
     }
 

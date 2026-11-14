@@ -1,5 +1,6 @@
 package com.athensgame.platform;
 
+import com.athensgame.platform.configurations.DatabaseConfiguration;
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

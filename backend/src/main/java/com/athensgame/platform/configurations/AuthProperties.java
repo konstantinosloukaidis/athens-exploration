@@ -1,4 +1,4 @@
-package com.athensgame.platform.auth;
+package com.athensgame.platform.configurations;
 
 import java.net.URI;
 import java.net.URISyntaxException;

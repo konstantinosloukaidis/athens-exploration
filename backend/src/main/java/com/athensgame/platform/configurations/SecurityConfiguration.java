@@ -1,4 +1,4 @@
-package com.athensgame.platform.auth;
+package com.athensgame.platform.configurations;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;

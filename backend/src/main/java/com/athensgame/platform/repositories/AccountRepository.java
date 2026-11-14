@@ -1,35 +1,22 @@
-package com.athensgame.platform.auth;
+package com.athensgame.platform.repositories;
 
-import java.io.Serializable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.athensgame.platform.models.AccountSummary;
+import com.athensgame.platform.models.AccountUserDetails;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class AccountRepository implements UserDetailsService {
+public class AccountRepository {
 
     private final JdbcTemplate jdbc;
 
     public AccountRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
-    }
-
-    @Override
-    public AccountUserDetails loadUserByUsername(String email) {
-        if (email == null || email.isBlank() || email.length() > 320) {
-            throw new UsernameNotFoundException("Invalid email or password");
-        }
-        return findAccount(email)
-                .orElseThrow(() -> new UsernameNotFoundException("Invalid email or password"));
     }
 
     public void insertIfAbsent(String email, String passwordHash) {
@@ -48,7 +35,7 @@ public class AccountRepository implements UserDetailsService {
                 """, role, normalizeEmail(email));
     }
 
-    private Optional<AccountUserDetails> findAccount(String email) {
+    public Optional<AccountUserDetails> findByEmail(String email) {
         List<AccountUserDetails> accounts = jdbc.query(
                 "SELECT id, email, password_hash FROM athens.accounts WHERE email = ?",
                 (row, index) -> new AccountUserDetails(
@@ -81,44 +68,5 @@ public class AccountRepository implements UserDetailsService {
 
     private static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
-    }
-
-    public record Identity(UUID id, String email) {
-    }
-
-    public record AccountSummary(UUID id, String email, String role) {
-    }
-
-    public record AccountUserDetails(UUID id, String email, String passwordHash, List<String> roles)
-            implements UserDetails, Serializable {
-
-        private static final long serialVersionUID = 1L;
-
-        public AccountUserDetails {
-            roles = List.copyOf(roles);
-        }
-
-        @Override
-        public List<GrantedAuthority> getAuthorities() {
-            return roles.stream()
-                    .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                    .map(GrantedAuthority.class::cast)
-                    .toList();
-        }
-
-        @Override
-        public String getPassword() {
-            return passwordHash;
-        }
-
-        @Override
-        public String getUsername() {
-            return email;
-        }
-
-        @Override
-        public String toString() {
-            return "AccountUserDetails[id=" + id + ", email=" + email + ", passwordHash=<redacted>]";
-        }
     }
 }

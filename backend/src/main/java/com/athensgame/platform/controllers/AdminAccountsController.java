@@ -1,7 +1,9 @@
-package com.athensgame.platform.auth;
+package com.athensgame.platform.controllers;
 
 import java.util.List;
 
+import com.athensgame.platform.models.AccountSummary;
+import com.athensgame.platform.services.AccountService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,14 +12,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/accounts")
 public class AdminAccountsController {
 
-    private final AccountRepository accounts;
+    private final AccountService accounts;
 
-    public AdminAccountsController(AccountRepository accounts) {
+    public AdminAccountsController(AccountService accounts) {
         this.accounts = accounts;
     }
 
     @GetMapping
-    List<AccountRepository.AccountSummary> list() {
+    List<AccountSummary> list() {
         return accounts.findAllSummaries();
     }
 }
