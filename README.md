@@ -70,21 +70,18 @@ The image build invokes the Maven Wrapper in a Java 25 build image; no host Mave
 is used. Image packaging skips tests because a Docker image build has no test
 Docker daemon. Run the separate mandatory verification below before accepting changes.
 
-Readiness is HTTP 200 with `{"status":"UP"}` only after startup and migrations,
+Readiness is HTTP 200 with `{"status":"UP"}` only after startup and schema setup,
 and HTTP 503 when database connectivity fails. Details/components are not exposed.
 Connection acquisition and JDBC network timeouts are five seconds; readiness clients
 use a ten-second timeout. PostgreSQL is published only on loopback for native backend access.
 If you change `API_PORT`, use that port in host-side HTTP commands.
 
-Liquibase creates the `athens` schema and records changes in
-`public.databasechangelog`. JPA validates the mapped schema at startup without
-changing it, and open-session-in-view is disabled. Accounts and Spring Session JDBC
-tables are migrated under `athens`; session schema auto-initialization is disabled.
-
-On an existing Flyway database, Liquibase validates the known V1-V6 history and
-checksums, marks already-applied changesets as ran without executing them, and
-leaves `public.flyway_schema_history` untouched. Unknown, out-of-order, failed
-or checksum-mismatched history fails startup.
+Liquibase applies one idempotent PostgreSQL baseline and records it in
+`public.databasechangelog`. Add later schema changes as new changesets in
+`db.changelog-master.yaml`; keep the baseline unchanged after it has been applied.
+Existing account, role, session and lobby data is preserved. JPA validates the
+mapped schema at startup without changing it, and open-session-in-view is
+disabled. Session schema auto-initialization is disabled.
 
 ## Authentication API
 
@@ -108,10 +105,32 @@ Login failures and anonymous identity requests return HTTP 401 without redirects
 Cookies are HttpOnly and SameSite=Lax, and Secure when the request uses HTTPS.
 CSRF protection applies to login and logout as well as other unsafe requests.
 
-Migration V5 expires existing login sessions once because the serialized principal
-moved packages. Accounts, passwords and roles are preserved. When V5 is already
-recorded in legacy Flyway history, adoption does not rerun it and valid sessions
-remain usable. Subsequent backend restarts preserve unexpired sessions.
+## Personal lobbies API
+
+`GET /api/lobbies?mode=city` and `GET /api/lobbies?mode=museum` return the
+authenticated account's current memberships in that mode, newest first. A missing,
+blank or invalid mode returns HTTP 400; anonymous requests return HTTP 401. The
+response is an array of safe summaries: `id`, `title`, `status`, `playerCount`,
+`capacity` and `isGameMaster`. Status is `waiting` or `inRoute`. The endpoint does
+not expose invitation codes, list public lobbies, or accept an account identity.
+
+Fixture lobbies are disabled by default, including for the standard IntelliJ
+`local` run. To opt in for a local development run, activate both `local` and
+`lobby-fixtures` profiles:
+
+```bash
+cd backend
+JAVA_HOME=$(/usr/libexec/java_home -F -v 25) \
+  ./mvnw -B spring-boot:run -Dspring-boot.run.profiles=local,lobby-fixtures
+```
+
+Fixtures use the existing default accounts and are waiting-only sample data with
+capacity two. Initialization is transactional and idempotent: existing fixture
+lobbies are skipped without changing their titles, membership state or progress.
+The shared Museum fixture is skipped if either default account already has a
+current Museum membership. Fixture writes are disabled when `prod` or
+`production` is active. The endpoint remains read-only; lobby creation, joining,
+readiness and gameplay are not implemented here.
 
 ## Run the backend from IntelliJ
 
@@ -126,8 +145,8 @@ or Debug it. The shared configuration uses module `platform`, working directory
 `backend`, profile `local` and the installed Java 25 SDK. It does not change your
 global Java default or existing IDE configurations.
 
-Liquibase initializes the default development accounts through V6. Existing
-passwords and roles are preserved; no separate demo profile is required.
+Liquibase initializes the default development accounts from the baseline.
+Existing passwords and roles are preserved; no separate demo profile is required.
 
 The `local` profile binds the backend to `127.0.0.1`, connects to PostgreSQL on
 loopback, and loads the root `.env` using Spring's native Java-properties import.
@@ -190,9 +209,9 @@ docker run --rm \
 
 This requires a local Unix socket, not a remote Docker context. No default Java
 installation or Docker context is changed. The Maven cache volume contains build
-dependencies only. Tests cover fresh initialization, Liquibase reruns, Flyway adoption and history
-validation, schema validation, readiness during database outage/recovery,
-missing/blank configuration and failed-migration data preservation.
+dependencies only. Tests cover fresh initialization, baseline replay against existing data,
+schema validation, readiness during database outage/recovery, missing/blank
+configuration and failed-changeset data preservation.
 They also verify hashed/idempotent accounts, login failures, CSRF/origin rejection,
 HTTPS cookies, session renewal/expiry/logout/restart, and administrator GET/HEAD access.
 

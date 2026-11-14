@@ -1,6 +1,0 @@
-CREATE TABLE athens.accounts (
-    id UUID PRIMARY KEY,
-    email VARCHAR(320) NOT NULL UNIQUE,
-    password_hash VARCHAR(60) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
