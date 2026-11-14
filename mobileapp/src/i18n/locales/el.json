@@ -3,14 +3,24 @@
     "english": "",
     "greek": ""
   },
+  "header": {
+    "brandAlt": "",
+    "profileAlt": "",
+    "languageLabel": "",
+    "languageCode": ""
+  },
   "modeSelection": {
-    "title": "",
     "cityTitle": "",
     "cityDescription": "",
     "cityAction": "",
     "museumTitle": "",
     "museumDescription": "",
     "museumAction": ""
+  },
+  "navigation": {
+    "explore": "",
+    "lobbies": "",
+    "archive": ""
   },
   "lobbies": {
     "title": "",

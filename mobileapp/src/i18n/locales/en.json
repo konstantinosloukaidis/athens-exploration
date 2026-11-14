@@ -3,14 +3,24 @@
     "english": "English",
     "greek": "Greek"
   },
+  "header": {
+    "brandAlt": "Athens History Game",
+    "profileAlt": "Profile",
+    "languageLabel": "English",
+    "languageCode": "EN"
+  },
   "modeSelection": {
-    "title": "Choose a game mode",
     "cityTitle": "City Exploration",
-    "cityDescription": "Explore Athens through shared historical quests.",
+    "cityDescription": "Explore iconic Athenian monuments and unravel historical secrets across the ancient city.",
     "cityAction": "Select City Mode",
-    "museumTitle": "Museum",
-    "museumDescription": "Explore museum collections through team challenges.",
+    "museumTitle": "Museum Duel",
+    "museumDescription": "Challenge rivals through artifacts, classical pottery, and curated exhibits.",
     "museumAction": "Select Museum Mode"
+  },
+  "navigation": {
+    "explore": "Explore",
+    "lobbies": "Lobbies",
+    "archive": "Archive"
   },
   "lobbies": {
     "title": "My Expeditions",
