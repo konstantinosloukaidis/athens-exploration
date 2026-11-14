@@ -24,6 +24,12 @@
   },
   "lobbies": {
     "title": "",
+    "subtitle": "",
+    "cityTab": "",
+    "museumTab": "",
+    "activeCount": "",
+    "directInvitesOnly": "",
+    "inRoute": "",
     "cityTitle": "",
     "museumTitle": "",
     "create": "",
@@ -31,10 +37,15 @@
     "emptyTitle": "",
     "emptyBody": "",
     "waiting": "",
+    "slotOpen": "",
     "active": "",
     "gameMaster": "",
+    "invitedExplorer": "",
     "enter": "",
     "copyCode": "",
-    "playerCount": ""
+    "playerCount": "",
+    "fullParty": "",
+    "awaitingHost": "",
+    "inviteCode": ""
   }
 }

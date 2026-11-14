@@ -24,6 +24,12 @@
   },
   "lobbies": {
     "title": "My Expeditions",
+    "subtitle": "Athens Cooperative Quests",
+    "cityTab": "City Exploration",
+    "museumTab": "Museum",
+    "activeCount": "{{count}} Active",
+    "directInvitesOnly": "Direct Invites Only",
+    "inRoute": "In Route",
     "cityTitle": "Your City Lobbies",
     "museumTitle": "Your Museum Lobby",
     "create": "Create Lobby",
@@ -31,10 +37,15 @@
     "emptyTitle": "No lobbies yet",
     "emptyBody": "Create a lobby or join with an invitation code.",
     "waiting": "Waiting to Start",
+    "slotOpen": "Slot Open",
     "active": "In Progress",
     "gameMaster": "Game Master",
+    "invitedExplorer": "Invited Explorer",
     "enter": "Enter Lobby",
     "copyCode": "Copy Code",
-    "playerCount": "{{count}}/{{capacity}} Players"
+    "playerCount": "{{count}}/{{capacity}}",
+    "fullParty": "Full Party",
+    "awaitingHost": "Awaiting Host",
+    "inviteCode": "Code: #{{code}}"
   }
 }

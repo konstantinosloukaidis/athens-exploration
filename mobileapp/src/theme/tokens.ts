@@ -13,6 +13,6 @@ export const theme = {
     surfaceContainerLow: '#f1f4f6',
   },
   spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
-  radii: { card: 24, pill: 9999 },
+  radii: { card: 24, control: 16, pill: 9999 },
   fonts: { heading: 'Outfit', body: 'Inter' },
 } as const;
