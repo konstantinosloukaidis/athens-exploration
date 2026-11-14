@@ -3,11 +3,9 @@ package com.athensgame.platform.entities;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-import com.athensgame.platform.models.GameMode;
+import com.athensgame.platform.models.enums.GameMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -28,9 +26,9 @@ public class LobbyMembership {
     @Column(name = "account_id", nullable = false)
     private UUID accountId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "mode", nullable = false, length = 16)
-    private GameMode mode;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "mode_id", nullable = false)
+    private Mode mode;
 
     @Column(name = "active", nullable = false)
     private boolean active;
@@ -44,12 +42,11 @@ public class LobbyMembership {
     protected LobbyMembership() {
     }
 
-    public LobbyMembership(
-            UUID id, Lobby lobby, UUID accountId, GameMode mode, boolean active, boolean gameMaster) {
+    public LobbyMembership(UUID id, Lobby lobby, UUID accountId, boolean active, boolean gameMaster) {
         this.id = id;
         this.lobby = lobby;
         this.accountId = accountId;
-        this.mode = mode;
+        this.mode = lobby.modeReference();
         this.active = active;
         this.gameMaster = gameMaster;
     }
@@ -67,7 +64,7 @@ public class LobbyMembership {
     }
 
     public GameMode mode() {
-        return mode;
+        return GameMode.valueOf(mode.name());
     }
 
     public boolean active() {

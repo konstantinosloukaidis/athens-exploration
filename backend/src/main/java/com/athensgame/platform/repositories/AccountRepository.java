@@ -10,9 +10,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AccountRepository extends JpaRepository<Account, UUID> {
 
-    @EntityGraph(attributePaths = "roles")
+    @EntityGraph(attributePaths = "roles.role")
     Optional<Account> findByEmail(String email);
 
-    @EntityGraph(attributePaths = "roles")
+    @EntityGraph(attributePaths = "roles.role")
     List<Account> findAllByOrderByEmailAsc();
 }

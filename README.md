@@ -82,6 +82,8 @@ Liquibase applies one idempotent PostgreSQL baseline and records it in
 Existing account, role, session and lobby data is preserved. JPA validates the
 mapped schema at startup without changing it, and open-session-in-view is
 disabled. Session schema auto-initialization is disabled.
+Roles, game modes and lobby statuses use UUID lookup tables and foreign keys,
+mapped through JPA relationships.
 
 ## Authentication API
 

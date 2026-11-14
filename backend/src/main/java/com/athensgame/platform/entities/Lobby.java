@@ -4,13 +4,14 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import com.athensgame.platform.models.GameMode;
-import com.athensgame.platform.models.LobbyStatus;
+import com.athensgame.platform.models.enums.GameMode;
+import com.athensgame.platform.models.enums.LobbyStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
@@ -21,16 +22,16 @@ public class Lobby {
     @Id
     private UUID id;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "mode", nullable = false, length = 16)
-    private GameMode mode;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "mode_id", nullable = false)
+    private Mode mode;
 
     @Column(name = "title", nullable = false, length = 160)
     private String title;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 16)
-    private LobbyStatus status;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "status_id", nullable = false)
+    private LobbyState status;
 
     @Column(name = "capacity", nullable = false)
     private int capacity;
@@ -44,7 +45,7 @@ public class Lobby {
     protected Lobby() {
     }
 
-    public Lobby(UUID id, GameMode mode, String title, LobbyStatus status, int capacity) {
+    public Lobby(UUID id, Mode mode, String title, LobbyState status, int capacity) {
         this.id = id;
         this.mode = mode;
         this.title = title;
@@ -57,6 +58,10 @@ public class Lobby {
     }
 
     public GameMode mode() {
+        return GameMode.valueOf(mode.name());
+    }
+
+    public Mode modeReference() {
         return mode;
     }
 
@@ -65,7 +70,7 @@ public class Lobby {
     }
 
     public LobbyStatus status() {
-        return status;
+        return LobbyStatus.valueOf(status.name());
     }
 
     public int capacity() {

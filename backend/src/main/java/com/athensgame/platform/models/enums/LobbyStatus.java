@@ -1,4 +1,4 @@
-package com.athensgame.platform.models;
+package com.athensgame.platform.models.enums;
 
 public enum LobbyStatus {
     WAITING,

@@ -75,7 +75,7 @@ class PlatformIntegrationTest {
                 var tables = statement.executeQuery(
                         "SELECT count(*) FROM pg_tables WHERE schemaname = 'athens'");
                 tables.next();
-                assertThat(tables.getInt(1)).isEqualTo(6);
+                assertThat(tables.getInt(1)).isEqualTo(9);
                 var indexes = statement.executeQuery("""
                         SELECT count(*) FROM pg_indexes
                         WHERE schemaname = 'athens'
@@ -113,8 +113,9 @@ class PlatformIntegrationTest {
                             'preserved@athens.test', 'preserved-hash')
                     """);
             statement.execute("""
-                    INSERT INTO athens.account_roles (account_id, role)
-                    VALUES ('00000000-0000-0000-0000-000000000901', 'ADMIN')
+                    INSERT INTO athens.account_role (account_id, role_id)
+                    VALUES ('00000000-0000-0000-0000-000000000901',
+                            (SELECT id FROM athens.roles WHERE name = 'ADMIN'))
                     """);
             try (var session = connection.prepareStatement("""
                     INSERT INTO athens.spring_session
@@ -150,7 +151,8 @@ class PlatformIntegrationTest {
                 assertThat(result.getString(1)).isEqualTo("preserved-hash");
             }
             try (var result = statement.executeQuery("""
-                    SELECT role FROM athens.account_roles
+                    SELECT roles.name FROM athens.account_role
+                    JOIN athens.roles ON roles.id = account_role.role_id
                     WHERE account_id = '00000000-0000-0000-0000-000000000901'
                     """)) {
                 assertThat(result.next()).isTrue();
@@ -164,8 +166,9 @@ class PlatformIntegrationTest {
                 assertThat(result.getString(1)).isEqualTo("preserved@athens.test");
             }
             try (var result = statement.executeQuery("""
-                    SELECT title, status FROM athens.lobbies
-                    WHERE id = '00000000-0000-0000-0000-000000000903'
+                    SELECT title, lobby_statuses.name AS status FROM athens.lobbies
+                    JOIN athens.lobby_statuses ON lobby_statuses.id = lobbies.status_id
+                    WHERE lobbies.id = '00000000-0000-0000-0000-000000000903'
                     """)) {
                 assertThat(result.next()).isTrue();
                 assertThat(result.getString("title")).isEqualTo("Preserved progress");
@@ -179,6 +182,41 @@ class PlatformIntegrationTest {
                 assertThat(result.next()).isTrue();
                 assertThat(result.getBoolean(1)).isFalse();
             }
+        }
+    }
+
+    @Test
+    void lookupReferencesRejectUnknownIdsAndAcceptNewRoles() throws Exception {
+        String database = createDatabase();
+        try (var context = start(database, Map.of()); var connection = connect(database)) {
+            UUID roleId = UUID.randomUUID();
+            try (var statement = connection.prepareStatement("INSERT INTO athens.roles (id, name) VALUES (?, ?)")) {
+                statement.setObject(1, roleId);
+                statement.setString(2, "RESEARCHER");
+                statement.executeUpdate();
+            }
+            try (var statement = connection.prepareStatement(
+                    "UPDATE athens.account_role SET role_id = ? WHERE account_id = ?")) {
+                statement.setObject(1, roleId);
+                statement.setObject(2, UUID.fromString("00000000-0000-0000-0000-000000000101"));
+                assertThat(statement.executeUpdate()).isEqualTo(1);
+            }
+            assertThat(context.getBean(AccountService.class).loadUserByUsername("user@athens.test").roles())
+                    .containsExactly("RESEARCHER");
+
+            UUID unknown = UUID.randomUUID();
+            try (var statement = connection.prepareStatement(
+                    "UPDATE athens.account_role SET role_id = ? WHERE account_id = ?")) {
+                statement.setObject(1, unknown);
+                statement.setObject(2, UUID.fromString("00000000-0000-0000-0000-000000000101"));
+                assertThatThrownBy(statement::executeUpdate).isInstanceOf(java.sql.SQLException.class);
+            }
+            assertThatThrownBy(() -> insertLobbyWithReferenceIds(connection, UUID.randomUUID(), unknown,
+                    lookupId(connection, "lobby_statuses", "WAITING")))
+                    .isInstanceOf(java.sql.SQLException.class);
+            assertThatThrownBy(() -> insertLobbyWithReferenceIds(connection, UUID.randomUUID(),
+                    lookupId(connection, "game_modes", "CITY"), unknown))
+                    .isInstanceOf(java.sql.SQLException.class);
         }
     }
 
@@ -280,7 +318,7 @@ class PlatformIntegrationTest {
         try (var context = start(database, Map.of()); var connection = connect(database);
              var statement = connection.createStatement()) {
             statement.execute("""
-                    DELETE FROM athens.account_roles
+                    DELETE FROM athens.account_role
                     WHERE account_id = (SELECT id FROM athens.accounts WHERE email = 'user@athens.test')
                     """);
             AccountService accounts = context.getBean(AccountService.class);
@@ -481,14 +519,17 @@ class PlatformIntegrationTest {
             assertThat(countRows("athens.lobby_memberships", database)).isEqualTo(6);
             try (var connection = connect(database); var statement = connection.createStatement()) {
                 try (var result = statement.executeQuery(
-                        "SELECT count(*) FROM athens.lobbies WHERE status = 'WAITING'")) {
+                        "SELECT count(*) FROM athens.lobbies "
+                                + "JOIN athens.lobby_statuses ON lobby_statuses.id = lobbies.status_id "
+                                + "WHERE lobby_statuses.name = 'WAITING'")) {
                     result.next();
                     assertThat(result.getInt(1)).isEqualTo(4);
                 }
                 try (var result = statement.executeQuery("""
-                        SELECT count(*) FILTER (WHERE mode = 'CITY') AS city,
-                               count(*) FILTER (WHERE mode = 'MUSEUM') AS museum
+                        SELECT count(*) FILTER (WHERE game_modes.name = 'CITY') AS city,
+                               count(*) FILTER (WHERE game_modes.name = 'MUSEUM') AS museum
                         FROM athens.lobby_memberships
+                        JOIN athens.game_modes ON game_modes.id = lobby_memberships.mode_id
                         WHERE account_id = '00000000-0000-0000-0000-000000000101' AND active
                         """)) {
                     result.next();
@@ -497,8 +538,9 @@ class PlatformIntegrationTest {
                 }
                 statement.execute("""
                         UPDATE athens.lobbies
-                        SET title = 'Fixture: City — Progress Preserved', status = 'PLAYING'
-                        WHERE id = '00000000-0000-0000-0000-000000000201'
+                        SET title = 'Fixture: City — Progress Preserved',
+                            status_id = (SELECT id FROM athens.lobby_statuses WHERE name = 'PLAYING')
+                        WHERE lobbies.id = '00000000-0000-0000-0000-000000000201'
                         """);
                 statement.execute("""
                         UPDATE athens.lobby_memberships
@@ -512,8 +554,9 @@ class PlatformIntegrationTest {
             assertThat(countRows("athens.lobbies", database)).isEqualTo(4);
             try (var connection = connect(database); var statement = connection.createStatement();
                  var result = statement.executeQuery("""
-                         SELECT title, status FROM athens.lobbies
-                         WHERE id = '00000000-0000-0000-0000-000000000201'
+                         SELECT title, lobby_statuses.name AS status FROM athens.lobbies
+                         JOIN athens.lobby_statuses ON lobby_statuses.id = lobbies.status_id
+                         WHERE lobbies.id = '00000000-0000-0000-0000-000000000201'
                          """)) {
                 assertThat(result.next()).isTrue();
                 assertThat(result.getString("title")).isEqualTo("Fixture: City — Progress Preserved");
@@ -568,8 +611,9 @@ class PlatformIntegrationTest {
              var statement = connection.createStatement()) {
             assertThat(readiness(context).statusCode()).isEqualTo(200);
             try (var result = statement.executeQuery(
-                    "SELECT email, role FROM athens.accounts "
-                            + "JOIN athens.account_roles ON account_roles.account_id = accounts.id "
+                    "SELECT email, roles.name AS role FROM athens.accounts "
+                            + "JOIN athens.account_role ON account_role.account_id = accounts.id "
+                            + "JOIN athens.roles ON roles.id = account_role.role_id "
                             + "ORDER BY email")) {
                 assertThat(result.next()).isTrue();
                 assertThat(result.getString("email")).isEqualTo("admin@athens.test");
@@ -580,8 +624,8 @@ class PlatformIntegrationTest {
                 assertThat(result.next()).isFalse();
             }
             statement.executeUpdate("""
-                    UPDATE athens.account_roles
-                    SET role = 'USER'
+                    UPDATE athens.account_role
+                    SET role_id = (SELECT id FROM athens.roles WHERE name = 'USER')
                     WHERE account_id = (SELECT id FROM athens.accounts WHERE email = 'admin@athens.test')
                     """);
         }
@@ -589,8 +633,9 @@ class PlatformIntegrationTest {
              var connection = connect(database);
              var statement = connection.createStatement();
              var result = statement.executeQuery("""
-                     SELECT role FROM athens.accounts
-                     JOIN athens.account_roles ON account_roles.account_id = accounts.id
+                     SELECT roles.name AS role FROM athens.accounts
+                     JOIN athens.account_role ON account_role.account_id = accounts.id
+                     JOIN athens.roles ON roles.id = account_role.role_id
                      WHERE email = 'admin@athens.test'
                      """)) {
             assertThat(readiness(context).statusCode()).isEqualTo(200);
@@ -1031,6 +1076,29 @@ class PlatformIntegrationTest {
         }
     }
 
+    private UUID lookupId(Connection connection, String table, String name) throws Exception {
+        try (var statement = connection.prepareStatement("SELECT id FROM athens." + table + " WHERE name = ?")) {
+            statement.setString(1, name);
+            try (var result = statement.executeQuery()) {
+                assertThat(result.next()).isTrue();
+                return result.getObject(1, UUID.class);
+            }
+        }
+    }
+
+    private void insertLobbyWithReferenceIds(Connection connection, UUID id, UUID modeId, UUID statusId)
+            throws Exception {
+        try (var statement = connection.prepareStatement("""
+                INSERT INTO athens.lobbies (id, mode_id, title, status_id, capacity)
+                VALUES (?, ?, 'Unknown reference', ?, 2)
+                """)) {
+            statement.setObject(1, id);
+            statement.setObject(2, modeId);
+            statement.setObject(3, statusId);
+            statement.executeUpdate();
+        }
+    }
+
     private void insertLobby(
             Connection connection,
             UUID id,
@@ -1040,8 +1108,9 @@ class PlatformIntegrationTest {
             int capacity,
             OffsetDateTime createdAt) throws Exception {
         try (var statement = connection.prepareStatement("""
-                INSERT INTO athens.lobbies (id, mode, title, status, capacity, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO athens.lobbies (id, mode_id, title, status_id, capacity, created_at)
+                VALUES (?, (SELECT id FROM athens.game_modes WHERE name = ?), ?,
+                        (SELECT id FROM athens.lobby_statuses WHERE name = ?), ?, ?)
                 """)) {
             statement.setObject(1, id);
             statement.setString(2, mode);
@@ -1058,8 +1127,8 @@ class PlatformIntegrationTest {
             throws Exception {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO athens.lobby_memberships
-                    (id, lobby_id, account_id, mode, active, is_game_master)
-                VALUES (?, ?, ?, ?, ?, ?)
+                (id, lobby_id, account_id, mode_id, active, is_game_master)
+                VALUES (?, ?, ?, (SELECT id FROM athens.game_modes WHERE name = ?), ?, ?)
                 """)) {
             statement.setObject(1, UUID.randomUUID());
             statement.setObject(2, lobbyId);

@@ -5,8 +5,8 @@ import java.util.UUID;
 
 import com.athensgame.platform.entities.Lobby;
 import com.athensgame.platform.entities.LobbyMembership;
-import com.athensgame.platform.models.GameMode;
-import com.athensgame.platform.models.LobbyStatus;
+import com.athensgame.platform.models.enums.GameMode;
+import com.athensgame.platform.models.enums.LobbyStatus;
 import com.athensgame.platform.models.LobbySummary;
 import com.athensgame.platform.repositories.LobbyRepository;
 import com.athensgame.platform.services.LobbyService;
@@ -25,8 +25,8 @@ public class LobbyServiceImpl implements LobbyService {
 
     @Override
     public List<LobbySummary> findMyLobbies(UUID accountId, GameMode mode) {
-        return lobbies.findDistinctByMembershipsAccountIdAndMembershipsActiveTrueAndModeOrderByCreatedAtDescIdAsc(
-                        accountId, mode)
+        return lobbies.findDistinctByMembershipsAccountIdAndMembershipsActiveTrueAndMode_NameOrderByCreatedAtDescIdAsc(
+                        accountId, mode.name())
                 .stream()
                 .map(lobby -> toSummary(lobby, accountId))
                 .toList();

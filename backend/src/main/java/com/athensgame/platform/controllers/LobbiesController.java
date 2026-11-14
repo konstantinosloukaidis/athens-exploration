@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.athensgame.platform.models.AccountUserDetails;
-import com.athensgame.platform.models.GameMode;
+import com.athensgame.platform.models.enums.GameMode;
 import com.athensgame.platform.models.LobbySummary;
 import com.athensgame.platform.services.LobbyService;
 import org.springframework.http.HttpStatus;
