@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+usage() {
+  printf 'Usage: scripts/athens {configure|init|start|stop|status|logs|migrate|seed|verify}\n'
+}
+
+set_private_value() {
+  local key="$1"
+  if grep -Eq "^${key}=.+$" .env; then
+    return
+  fi
+
+  local value
+  value="$(openssl rand -hex 32)"
+  if grep -q "^${key}=" .env; then
+    sed -i.bak "s|^${key}=.*$|${key}=${value}|" .env
+    rm -f .env.bak
+  else
+    printf '%s=%s\n' "$key" "$value" >> .env
+  fi
+}
+
+configure() {
+  if [[ ! -f .env ]]; then
+    (umask 077; cp .env.example .env)
+  fi
+  chmod 600 .env
+  set_private_value DB_PASSWORD
+  docker compose config --quiet
+  printf 'Private local configuration is ready; credentials were not printed.\n'
+}
+
+require_config() {
+  [[ -f .env ]] || { printf 'Missing .env; run scripts/athens configure first.\n' >&2; exit 1; }
+  docker compose config --quiet
+}
+
+case "${1:-}" in
+  configure)
+    configure
+    ;;
+  init)
+    configure
+    docker compose up --detach --build --wait --wait-timeout 120
+    ;;
+  start)
+    require_config
+    docker compose up --detach --build --wait --wait-timeout 120
+    ;;
+  stop)
+    require_config
+    docker compose stop
+    ;;
+  status)
+    require_config
+    docker compose ps
+    ;;
+  logs)
+    require_config
+    if (($# == 1)); then
+      docker compose logs --tail=100 backend database
+    else
+      shift
+      for service in "$@"; do
+        [[ "$service" == backend || "$service" == database ]] || {
+          printf 'Unknown service: %s\n' "$service" >&2
+          exit 2
+        }
+      done
+      docker compose logs --tail=100 "$@"
+    fi
+    ;;
+  migrate)
+    require_config
+    docker compose up --detach --build --force-recreate --wait --wait-timeout 120 backend
+    ;;
+  seed)
+    configure
+    set_private_value DEMO_USER_PASSWORD
+    set_private_value DEMO_ADMIN_PASSWORD
+    docker compose -f compose.yaml -f compose.demo.yaml up \
+      --detach --build --wait --wait-timeout 120
+    ;;
+  verify)
+    if [[ -x /usr/libexec/java_home ]]; then
+      java_home="$(/usr/libexec/java_home -F -v 25 2>/dev/null || true)"
+    else
+      java_home=""
+    fi
+    cd backend
+    if [[ -n "$java_home" ]]; then
+      JAVA_HOME="$java_home" ./mvnw -B verify
+    else
+      ./mvnw -B verify
+    fi
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

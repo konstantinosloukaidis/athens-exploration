@@ -1,35 +1,53 @@
 # Athens History Game platform
 
-Story 1.1: a shared Spring Boot API foundation, PostgreSQL and migrations.
-Authentication, gameplay, clients and the full management command are later stories.
+The platform provides a PostgreSQL-backed Spring Boot API, email/password
+authentication, persistent server sessions and an Expo mobile technical shell.
+Gameplay, designed screens and real-user onboarding remain out of scope.
 
 ## Requirements and configuration
 
 - Docker Desktop or a compatible local Docker Engine with Compose.
 - Java 25 LTS, Spring Boot 4.1.2, PostgreSQL 18.7 and Maven Wrapper 3.9.9.
+- Node.js 22.13+ and npm for the Expo SDK 58 / React Native 0.88.1 module.
+- OpenSSL for private local credential generation.
 - Host Java and Maven are not needed for the containerized build.
 
 Open this directory in IntelliJ; import `backend/pom.xml` as a Maven project.
 For native IDE execution, use the shared Spring Boot configuration described below.
 
-From this directory, create private local configuration without printing a password:
+Configure private local settings. The command creates `.env` if needed and
+generates a database password only when one is absent; it never prints secrets:
 
 ```bash
-umask 077
-cp -n .env.example .env
+./scripts/athens configure
 ```
 
-Set the required nonblank `DB_PASSWORD` in `.env` using your editor.
-The file is ignored by Git; never commit it or paste it into logs.
-`DB_NAME` and `DB_USER` are also required. `API_PORT` defaults to 8080.
+The file is mode `0600` and ignored by Git. Never commit it or paste it into
+logs. `DB_NAME` and `DB_USER` are set in `.env.example`; `API_PORT` defaults to
+8080. Existing passwords are never replaced.
 
 ## Build and run
 
 ```bash
-docker compose config --quiet
-docker compose up --build --wait --wait-timeout 120
+./scripts/athens init
 curl --fail --max-time 10 http://127.0.0.1:8080/actuator/health/readiness
 ```
+
+The `scripts/athens` commands configure, initialize, start, stop, inspect status
+and logs, apply migrations, seed optional demo accounts, and verify the backend:
+
+```bash
+./scripts/athens start
+./scripts/athens migrate
+./scripts/athens status
+./scripts/athens logs backend
+./scripts/athens stop
+./scripts/athens verify
+```
+
+Stopping preserves database storage. No command removes volumes or application
+data. `verify` runs the backend's PostgreSQL-backed integration suite; Docker is
+required, and missing Docker fails the check rather than skipping it.
 
 The image build invokes the Maven Wrapper in a Java 25 build image; no host Maven
 is used. Image packaging skips tests because a Docker image build has no test
@@ -42,8 +60,46 @@ use a ten-second timeout. PostgreSQL is private to the Compose network.
 If you change `API_PORT`, use that port in host-side HTTP commands.
 
 Flyway creates the `athens` schema and records migrations in
-`public.flyway_schema_history`. No gameplay or dummy account tables are created.
-The history schema is fixed independently of the database role's search path.
+`public.flyway_schema_history`. Accounts and Spring Session JDBC tables are
+migrated under `athens`; session schema auto-initialization is disabled. The history
+schema is fixed independently of the database role's search path.
+
+## Authentication API
+
+The API uses cookie-based sessions for browser, phone and CLI clients. There is no
+public registration. Configure `SESSION_TIMEOUT` as a positive Spring duration
+(default `30m`) and `AUTH_ALLOWED_ORIGINS` as a comma-separated list of exact
+`http://` or `https://` origins (default `http://localhost:8080` and
+`http://127.0.0.1:8080`). Wildcards and origins with paths are rejected. Cross-origin
+clients must send credentials and the CSRF header returned by the API.
+
+1. `GET /api/auth/csrf` returns `token`, `headerName` and `parameterName`.
+2. `POST /api/auth/login` sends form-encoded `email` and `password`, plus the CSRF
+   header; success is HTTP 200 and sets a renewed `SESSION` cookie.
+3. Refresh the CSRF token, then call `GET /api/auth/me` for the authenticated
+   account's `id` and `email`.
+4. `POST /api/auth/logout` sends the current CSRF header and returns HTTP 204.
+
+`GET /api/admin/accounts` returns safe account identifiers and roles to ADMIN
+accounts only; USER receives 403 and anonymous callers receive 401.
+Login failures and anonymous identity requests return HTTP 401 without redirects.
+Cookies are HttpOnly and SameSite=Lax, and Secure when the request uses HTTPS.
+CSRF protection applies to login and logout as well as other unsafe requests.
+
+### Optional demo accounts
+
+The normal Compose and IntelliJ configurations do not create accounts. To opt in,
+run the following command. It generates private user/admin passwords only when
+they are absent from `.env`, then starts the explicit demo profile:
+
+```bash
+./scripts/athens seed
+```
+
+It initializes `user@athens.test` and `admin@athens.test` with BCrypt hashes.
+Reruns do not duplicate accounts or reset passwords/roles. View credentials only
+in a private editor; the command and application diagnostics never print them.
+The profile is intended only for local, non-production use.
 
 ## Run the backend from IntelliJ
 
@@ -59,6 +115,10 @@ Select **Athens Backend (local)** in IntelliJ's Run/Debug configurations and Run
 or Debug it. The shared configuration uses module `platform`, working directory
 `backend`, profile `local` and the installed Java 25 SDK. It does not change your
 global Java default or existing IDE configurations.
+
+The `local` profile does not seed accounts. Existing demo accounts work in either
+mode after `scripts/athens seed`; to initialize them during a native run, explicitly
+select `local,demo` and supply both private demo passwords in the root `.env`.
 
 The `local` profile binds the backend to `127.0.0.1`, connects to PostgreSQL on
 loopback, and loads the root `.env` using Spring's native Java-properties import.
@@ -123,6 +183,8 @@ This requires a local Unix socket, not a remote Docker context. No default Java
 installation or Docker context is changed. The Maven cache volume contains build
 dependencies only. Tests cover initialization, migration reruns, readiness during
 database outage/recovery, missing/blank configuration and invalid migration rollback.
+They also verify hashed/idempotent accounts, login failures, CSRF/origin rejection,
+HTTPS cookies, session renewal/expiry/logout/restart, and administrator GET/HEAD access.
 
 ## Operations and persistent storage
 
@@ -166,3 +228,25 @@ treated as success. Inspect the named failing service and its logs; do not reset
 storage. Default logs and health responses must never disclose database passwords.
 Use `docker compose config --quiet`, not resolved configuration output, when
 sharing diagnostics.
+
+## Mobile technical shell
+
+The mobile app is infrastructure only: no product screens or gameplay. It uses
+the shared API and server-managed sessions; it never connects to PostgreSQL.
+Configure its public API URL for the target device, then start Expo and type-check:
+
+```bash
+cd mobileapp
+npm ci
+EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:8080 npm run start
+npm run typecheck
+npx expo export --platform ios
+```
+
+Use `http://10.0.2.2:8080` for the Android emulator, the simulator's reachable
+loopback URL for iOS, or the development machine's LAN address for a physical
+device only after deliberately enabling appropriate access. The default backend
+is loopback-only, so changing the URL alone does not expose it to a physical device.
+`EXPO_PUBLIC_API_BASE_URL` is bundled into the app and must not contain
+credentials. `mobileapp/src/api.ts` provides typed login, current-account and
+logout calls using the backend's CSRF/session-cookie contract.

@@ -1,0 +1,10 @@
+---
+spring:
+  config:
+    activate:
+      on-profile: demo
+
+platform:
+  demo:
+    user-password: ${DEMO_USER_PASSWORD:}
+    admin-password: ${DEMO_ADMIN_PASSWORD:}

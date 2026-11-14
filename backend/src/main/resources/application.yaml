@@ -1,6 +1,11 @@
 spring:
   application:
     name: athens-platform
+  session:
+    timeout: ${SESSION_TIMEOUT:30m}
+    jdbc:
+      initialize-schema: never
+      table-name: athens.SPRING_SESSION
   datasource:
     hikari:
       connection-timeout: 5000
@@ -17,6 +22,9 @@ platform:
     name: ${DB_NAME:}
     username: ${DB_USER:}
     password: ${DB_PASSWORD:}
+  auth:
+    session-timeout: ${SESSION_TIMEOUT:30m}
+    allowed-origins: ${AUTH_ALLOWED_ORIGINS:http://localhost:8080,http://127.0.0.1:8080}
 
 management:
   endpoints:

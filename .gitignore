@@ -5,3 +5,6 @@
 .idea/
 *.iml
 .DS_Store
+mobileapp/node_modules/
+mobileapp/.expo/
+mobileapp/dist/
