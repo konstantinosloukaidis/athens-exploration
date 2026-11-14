@@ -66,6 +66,7 @@ export const chromeStyles = StyleSheet.create({
     gap: 2,
   },
   activeNavigationItem: { backgroundColor: theme.colors.primaryFixed },
+  pressedNavigationItem: { opacity: 0.85 },
   navigationLabel: { color: theme.colors.textSecondary, fontFamily: theme.fonts.bodyBold, fontSize: 12 },
   activeNavigationLabel: { color: theme.colors.primaryContainer, fontFamily: theme.fonts.bodyBold, fontSize: 12 },
 });

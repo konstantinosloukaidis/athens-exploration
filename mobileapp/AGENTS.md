@@ -25,6 +25,11 @@
   extraction. Buttons without callbacks are disabled; never show fake success.
 - All interface wording comes from i18n JSON. The user owns translations and
   backend integration; do not add network calls to presentational components.
+- Completed pages must be reachable through local navigation: mode selection
+  opens Personal Lobbies; Join with Code opens Join; City Create opens the
+  catalog, and Configure opens settings. The shared Explore/Lobbies footer
+  navigates between these pages, retaining Museum mode on Join. Archive and
+  backend-only actions remain inactive until their pages/integration exist.
 - Join Lobby is a frontend-only preview. Its found/error cards are examples,
   not verification results; keep that notice visible until backend integration.
   Code/link entry, link visibility, Clear, and local Join navigation work.
@@ -44,4 +49,4 @@
 - Validate mobile code changes with `npm run typecheck` and
   `npx expo export --platform ios` from this directory on Node.js `>=22.13.0`.
   UI and catalog behavior are checked with
-  `node --test tests/components/UI.test.cjs tests/games/*.test.cjs`.
+  `node --test tests/components/UI.test.cjs tests/games/*.test.cjs tests/navigation/*.test.cjs`.

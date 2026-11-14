@@ -15,7 +15,7 @@ export default function PersonalLobbiesRoute() {
       mode={lobbyMode}
       lobbies={mode === 'city' ? cityLobbyPreviews : museumLobbyPreviews}
       onCreateLobby={mode === 'city' ? () => router.push('/lobbies/create') : undefined}
-      onJoinLobby={() => router.push('/lobbies/join')}
+      onJoinLobby={() => router.push({ pathname: '/lobbies/join', params: { mode: lobbyMode } })}
       onSelectMode={(selectedMode) =>
         router.push({ pathname: '/lobbies/[mode]', params: { mode: selectedMode } })
       }

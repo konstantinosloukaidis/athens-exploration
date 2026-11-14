@@ -1,7 +1,8 @@
 import { MaterialIcons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../theme/tokens';
 import { chromeStyles as styles } from './AppChrome.styles';
@@ -16,6 +17,8 @@ type AppChromeProps = {
 
 export default function AppChrome({ activeTab, children }: AppChromeProps) {
   const { t } = useTranslation();
+  const router = useRouter();
+  const { mode } = useLocalSearchParams();
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -39,7 +42,13 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
       {children}
 
       <View style={styles.navigation}>
-        <View style={[styles.navigationItem, activeTab === 'explore' && styles.activeNavigationItem]}>
+        <Pressable
+          onPress={() => router.navigate('/')}
+          accessibilityRole="tab"
+          accessibilityLabel={t('navigation.explore')}
+          accessibilityState={{ selected: activeTab === 'explore' }}
+          style={({ pressed }) => [styles.navigationItem, activeTab === 'explore' && styles.activeNavigationItem, pressed && styles.pressedNavigationItem]}
+        >
           <MaterialIcons
             name="explore"
             size={24}
@@ -48,8 +57,14 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
           <Text style={activeTab === 'explore' ? styles.activeNavigationLabel : styles.navigationLabel}>
             {t('navigation.explore')}
           </Text>
-        </View>
-        <View style={[styles.navigationItem, activeTab === 'lobbies' && styles.activeNavigationItem]}>
+        </Pressable>
+        <Pressable
+          onPress={() => router.navigate({ pathname: '/lobbies/[mode]', params: { mode: mode === 'museum' ? 'museum' : 'city' } })}
+          accessibilityRole="tab"
+          accessibilityLabel={t('navigation.lobbies')}
+          accessibilityState={{ selected: activeTab === 'lobbies' }}
+          style={({ pressed }) => [styles.navigationItem, activeTab === 'lobbies' && styles.activeNavigationItem, pressed && styles.pressedNavigationItem]}
+        >
           <MaterialIcons
             name="groups"
             size={24}
@@ -58,7 +73,7 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
           <Text style={activeTab === 'lobbies' ? styles.activeNavigationLabel : styles.navigationLabel}>
             {t('navigation.lobbies')}
           </Text>
-        </View>
+        </Pressable>
         <View style={styles.navigationItem}>
           <MaterialIcons name="history-edu" size={24} color={theme.colors.textSecondary} />
           <Text style={styles.navigationLabel}>{t('navigation.archive')}</Text>
