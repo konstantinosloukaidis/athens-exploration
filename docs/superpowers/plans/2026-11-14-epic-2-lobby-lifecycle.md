@@ -23,7 +23,8 @@ operations by workers.
 - City two threads with 2+1 locations and at most one active thread.
 - Optional City follow-ups are unscored. Museum retains its five-question contract.
 - Start deadline is exactly 30 minutes after the immutable server start time.
-- Complete English/Greek content, answers, explanations and provenance must be retained.
+- Complete plain-text content, answers, explanations and provenance must be retained.
+  Subsequent user clarification removes bilingual fields and retains English only.
 - Real City release requires site validation; dummy content is explicitly non-production.
 - No frontend, gameplay engine, authoring portal, pipeline, guests, leave/delete or GM transfer.
 - No shared-runtime database writes; validation uses isolated Testcontainers PostgreSQL.
@@ -48,15 +49,15 @@ public interface PreparedGameService {
 
 `GameMode` is the existing `models.enums.GameMode`.
 The `PreparedGame` entity exposes `UUID id()`, `int version()`,
-`GameMode mode()`, `Mode modeReference()`, `String titleEn()`,
-`String titleEl()`, `boolean available()`, `boolean demo()` and
+`GameMode mode()`, `Mode modeReference()`, `String title()`,
+`String description()`, `boolean available()`, `boolean demo()` and
 `boolean isComplete()`. It represents one complete prepared content version.
 `models.PreparedGameSnapshot` is an immutable, strongly typed record containing
-the entire bilingual content, private answers/coordinates/provenance and rules.
+the entire content, private answers/coordinates/provenance and rules.
 The lifecycle worker stores this type inside its own immutable session snapshot;
 it never returns either snapshot in an API response.
 
-Catalog summaries/details expose `id`, `version`, lower-case `mode`, bilingual
+Catalog summaries/details expose `id`, `version`, lower-case `mode`, plain-text
 `title` and `description`, `demo`, and safe supported `settings`. The settings
 describe the fixed mode-specific MVP above; no questions, answers or targets.
 
@@ -106,17 +107,17 @@ void catalogIsAuthenticatedAndModeFiltered() throws Exception {
 ```
 
 Also cover safe details, unavailable/incomplete content, real City site validation,
-production demo exclusion, complete bilingual snapshots, and idempotent opt-in
+production demo exclusion, complete snapshots, and idempotent opt-in
 fixtures preserving existing rows and lobbies.
 
 - [x] Implement relational `prepared_games`, `prepared_threads`,
   `prepared_locations`, `prepared_questions`, `prepared_answer_options`.
-  Games have UUID IDs, positive version, mode FK, title/description EN/EL,
+  Games have UUID IDs, positive version, mode FK, title/description,
   availability and demo flags. Questions have prompt, answer, explanation and
-  provenance EN/EL; options retain bilingual text and correctness. Questions
+  provenance; options retain text and correctness. Questions
   belong to a game and optionally a City location. Locations retain private
-  coordinates, arrival radius, clue EN/EL and site validation.
-  Use `title_en`, `title_el`, `prompt_en`, `prompt_el`, `answer_en`, `answer_el`
+  coordinates, arrival radius, clue and site validation.
+  Use `title`, `description`, `prompt`, `answer`, `explanation`, `provenance` and `text`
   column names; the lifecycle tests may exercise freezing via SQL updates.
   Persist ordered children without Hibernate multiple-bag fetch failures.
 

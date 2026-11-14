@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import com.athensgame.platform.entities.PreparedGame;
 import com.athensgame.platform.entities.PreparedQuestion;
-import com.athensgame.platform.models.PreparedBilingualText;
 import com.athensgame.platform.models.PreparedCitySettings;
 import com.athensgame.platform.models.PreparedGameDetails;
 import com.athensgame.platform.models.PreparedGameSettings;
@@ -39,7 +38,7 @@ public class PreparedGameServiceImpl implements PreparedGameService {
 
     @Override
     public List<PreparedGameSummary> findAvailable(GameMode mode) {
-        return games.findByMode_NameAndAvailableTrueOrderByTitleEnAscIdAsc(mode.name()).stream()
+        return games.findByMode_NameAndAvailableTrueOrderByTitleAscIdAsc(mode.name()).stream()
                 .filter(this::selectable)
                 .map(PreparedGameServiceImpl::summary)
                 .toList();
@@ -72,14 +71,14 @@ public class PreparedGameServiceImpl implements PreparedGameService {
                         thread.locations().stream()
                                 .map(location -> new PreparedGameSnapshot.LocationContent(
                                         location.id(), location.position(), location.latitude(), location.longitude(),
-                                        location.arrivalRadiusMeters(), location.clueEn(), location.clueEl(),
+                                        location.arrivalRadiusMeters(), location.clue(),
                                         location.siteValidated()))
                                 .toList()))
                 .toList();
         var questions = game.questions().stream().map(PreparedGameServiceImpl::questionSnapshot).toList();
         return new PreparedGameSnapshot(
-                game.id(), game.version(), game.mode(), game.titleEn(), game.titleEl(),
-                game.descriptionEn(), game.descriptionEl(), rules(game), threads, questions);
+                game.id(), game.version(), game.mode(), game.title(),
+                game.description(), rules(game), threads, questions);
     }
 
     private boolean selectable(PreparedGame game) {
@@ -88,24 +87,16 @@ public class PreparedGameServiceImpl implements PreparedGameService {
 
     private static PreparedGameSummary summary(PreparedGame game) {
         return new PreparedGameSummary(
-                game.id(), game.version(), modeName(game), title(game), description(game), game.demo(), settings(game));
+                game.id(), game.version(), modeName(game), game.title(), game.description(), game.demo(), settings(game));
     }
 
     private static PreparedGameDetails details(PreparedGame game) {
         return new PreparedGameDetails(
-                game.id(), game.version(), modeName(game), title(game), description(game), game.demo(), settings(game));
+                game.id(), game.version(), modeName(game), game.title(), game.description(), game.demo(), settings(game));
     }
 
     private static String modeName(PreparedGame game) {
         return game.mode().name().toLowerCase(Locale.ROOT);
-    }
-
-    private static PreparedBilingualText title(PreparedGame game) {
-        return new PreparedBilingualText(game.titleEn(), game.titleEl());
-    }
-
-    private static PreparedBilingualText description(PreparedGame game) {
-        return new PreparedBilingualText(game.descriptionEn(), game.descriptionEl());
     }
 
     private static PreparedGameSettings settings(PreparedGame game) {
@@ -131,11 +122,10 @@ public class PreparedGameServiceImpl implements PreparedGameService {
         return new PreparedGameSnapshot.QuestionContent(
                 question.id(), question.position(),
                 question.location() == null ? null : question.location().id(),
-                question.promptEn(), question.promptEl(), question.answerEn(), question.answerEl(),
-                question.explanationEn(), question.explanationEl(), question.provenanceEn(), question.provenanceEl(),
+                question.prompt(), question.answer(), question.explanation(), question.provenance(),
                 question.answerOptions().stream()
                         .map(option -> new PreparedGameSnapshot.AnswerOptionContent(
-                                option.position(), option.textEn(), option.textEl(), option.correct()))
+                                option.position(), option.text(), option.correct()))
                         .toList());
     }
 

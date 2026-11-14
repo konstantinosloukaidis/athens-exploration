@@ -155,7 +155,13 @@ private content/rules once, with a 30-minute deadline unchanged by retries.
 Museum support ends at this shared start contract; gameplay is not implemented.
 Public responses exclude answers, target coordinates and internal AI markers.
 
-Complete fictional English/Greek prepared content is opt-in:
+Prepared content uses plain text fields; catalog `title` and `description` are
+strings, not language-keyed objects. Bilingual storage and translation tables are
+not implemented. The `plain-game-content` migration retains existing English
+text and removes Greek fields, including inside frozen session content, without
+changing session start/deadline timestamps.
+
+Complete fictional English prepared content is opt-in:
 
 ```bash
 cd backend

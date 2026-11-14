@@ -39,17 +39,11 @@ public class PreparedGame implements Persistable<UUID> {
     @JoinColumn(name = "mode_id", nullable = false)
     private Mode mode;
 
-    @Column(name = "title_en", nullable = false, length = 200)
-    private String titleEn;
+    @Column(name = "title", nullable = false, length = 200)
+    private String title;
 
-    @Column(name = "title_el", nullable = false, length = 200)
-    private String titleEl;
-
-    @Column(name = "description_en", nullable = false)
-    private String descriptionEn;
-
-    @Column(name = "description_el", nullable = false)
-    private String descriptionEl;
+    @Column(name = "description", nullable = false)
+    private String description;
 
     @Column(name = "available", nullable = false)
     private boolean available;
@@ -69,15 +63,13 @@ public class PreparedGame implements Persistable<UUID> {
     }
 
     public PreparedGame(
-            UUID id, int version, Mode mode, String titleEn, String titleEl,
-            String descriptionEn, String descriptionEl, boolean available, boolean demo) {
+            UUID id, int version, Mode mode, String title,
+            String description, boolean available, boolean demo) {
         this.id = id;
         this.version = version;
         this.mode = mode;
-        this.titleEn = titleEn;
-        this.titleEl = titleEl;
-        this.descriptionEn = descriptionEn;
-        this.descriptionEl = descriptionEl;
+        this.title = title;
+        this.description = description;
         this.available = available;
         this.demo = demo;
     }
@@ -122,20 +114,12 @@ public class PreparedGame implements Persistable<UUID> {
         return mode;
     }
 
-    public String titleEn() {
-        return titleEn;
+    public String title() {
+        return title;
     }
 
-    public String titleEl() {
-        return titleEl;
-    }
-
-    public String descriptionEn() {
-        return descriptionEn;
-    }
-
-    public String descriptionEl() {
-        return descriptionEl;
+    public String description() {
+        return description;
     }
 
     public boolean available() {
@@ -156,8 +140,7 @@ public class PreparedGame implements Persistable<UUID> {
 
     public boolean isComplete() {
         if (id == null || version < 1 || mode == null
-                || !text(titleEn) || !text(titleEl)
-                || !text(descriptionEn) || !text(descriptionEl)) {
+                || !text(title) || !text(description)) {
             return false;
         }
         if (questions.isEmpty() || questions.stream().anyMatch(question -> !question.isComplete())) {

@@ -151,24 +151,24 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             JsonNode frozen = JSON.readTree(session.snapshot());
             assertThat(frozen.path("rules").path("mode").asText()).isEqualTo("CITY");
             assertThat(frozen.path("gameVersion").asInt()).isEqualTo(1);
-            assertThat(frozen.path("content").path("titleEn").asText()).isEqualTo("The Marble Messenger");
+            assertThat(frozen.path("content").path("title").asText()).isEqualTo("The Marble Messenger");
             assertThat(frozen.path("rules").path("followUpsEnabled").asBoolean()).isTrue();
             assertThat(frozen.path("rules").path("durationMinutes").asInt()).isEqualTo(30);
             assertThat(frozen.path("content").path("questions").size()).isEqualTo(3);
-            assertThat(frozen.path("content").path("questions").get(0).path("answerEn").asText()).isNotBlank();
+            assertThat(frozen.path("content").path("questions").get(0).path("answer").asText()).isNotBlank();
             assertThat(session.deadline()).isEqualTo(session.startedAt().plusMinutes(30));
             assertThat(OffsetDateTime.parse(first.path("startedAt").asText())).isEqualTo(session.startedAt());
             assertThat(OffsetDateTime.parse(first.path("deadline").asText())).isEqualTo(session.deadline());
 
             try (var update = connection.prepareStatement("""
-                    UPDATE athens.prepared_games SET available = FALSE, title_en = 'Changed after start'
+                    UPDATE athens.prepared_games SET available = FALSE, title = 'Changed after start'
                     WHERE id = ?
                     """)) {
                 update.setObject(1, UUID.fromString(CITY_GAME));
                 assertThat(update.executeUpdate()).isEqualTo(1);
             }
             try (var update = connection.prepareStatement("""
-                    UPDATE athens.prepared_questions SET answer_en = 'Changed after start' WHERE game_id = ?
+                    UPDATE athens.prepared_questions SET answer = 'Changed after start' WHERE game_id = ?
                     """)) {
                 update.setObject(1, UUID.fromString(CITY_GAME));
                 assertThat(update.executeUpdate()).isEqualTo(3);

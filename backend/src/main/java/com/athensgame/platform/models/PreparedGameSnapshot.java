@@ -9,10 +9,8 @@ public record PreparedGameSnapshot(
         UUID gameId,
         int version,
         GameMode mode,
-        String titleEn,
-        String titleEl,
-        String descriptionEn,
-        String descriptionEl,
+        String title,
+        String description,
         Rules rules,
         List<ThreadContent> threads,
         List<QuestionContent> questions) {
@@ -52,8 +50,7 @@ public record PreparedGameSnapshot(
             double latitude,
             double longitude,
             int arrivalRadiusMeters,
-            String clueEn,
-            String clueEl,
+            String clue,
             boolean siteValidated) {
     }
 
@@ -61,20 +58,16 @@ public record PreparedGameSnapshot(
             UUID id,
             int position,
             UUID locationId,
-            String promptEn,
-            String promptEl,
-            String answerEn,
-            String answerEl,
-            String explanationEn,
-            String explanationEl,
-            String provenanceEn,
-            String provenanceEl,
+            String prompt,
+            String answer,
+            String explanation,
+            String provenance,
             List<AnswerOptionContent> answerOptions) {
         public QuestionContent {
             answerOptions = List.copyOf(answerOptions);
         }
     }
 
-    public record AnswerOptionContent(int position, String textEn, String textEl, boolean correct) {
+    public record AnswerOptionContent(int position, String text, boolean correct) {
     }
 }

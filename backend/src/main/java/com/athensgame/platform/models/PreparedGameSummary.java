@@ -6,8 +6,8 @@ public record PreparedGameSummary(
         UUID id,
         int version,
         String mode,
-        PreparedBilingualText title,
-        PreparedBilingualText description,
+        String title,
+        String description,
         boolean demo,
         PreparedGameSettings settings) {
 }

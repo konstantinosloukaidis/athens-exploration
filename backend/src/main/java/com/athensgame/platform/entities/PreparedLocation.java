@@ -37,11 +37,8 @@ public class PreparedLocation {
     @Column(name = "arrival_radius_meters", nullable = false)
     private int arrivalRadiusMeters;
 
-    @Column(name = "clue_en", nullable = false)
-    private String clueEn;
-
-    @Column(name = "clue_el", nullable = false)
-    private String clueEl;
+    @Column(name = "clue", nullable = false)
+    private String clue;
 
     @Column(name = "site_validated", nullable = false)
     private boolean siteValidated;
@@ -51,7 +48,7 @@ public class PreparedLocation {
 
     public PreparedLocation(
             UUID id, PreparedThread thread, int position, double latitude, double longitude,
-            int arrivalRadiusMeters, String clueEn, String clueEl, boolean siteValidated) {
+            int arrivalRadiusMeters, String clue, boolean siteValidated) {
         this.id = id;
         this.game = thread.game();
         this.thread = thread;
@@ -59,8 +56,7 @@ public class PreparedLocation {
         this.latitude = latitude;
         this.longitude = longitude;
         this.arrivalRadiusMeters = arrivalRadiusMeters;
-        this.clueEn = clueEn;
-        this.clueEl = clueEl;
+        this.clue = clue;
         this.siteValidated = siteValidated;
     }
 
@@ -92,12 +88,8 @@ public class PreparedLocation {
         return arrivalRadiusMeters;
     }
 
-    public String clueEn() {
-        return clueEn;
-    }
-
-    public String clueEl() {
-        return clueEl;
+    public String clue() {
+        return clue;
     }
 
     public boolean siteValidated() {
@@ -107,6 +99,6 @@ public class PreparedLocation {
     public boolean isComplete() {
         return position > 0 && Double.isFinite(latitude) && latitude >= -90 && latitude <= 90
                 && Double.isFinite(longitude) && longitude >= -180 && longitude <= 180
-                && arrivalRadiusMeters > 0 && PreparedGame.text(clueEn) && PreparedGame.text(clueEl);
+                && arrivalRadiusMeters > 0 && PreparedGame.text(clue);
     }
 }

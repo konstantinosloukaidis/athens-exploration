@@ -15,7 +15,9 @@ guests, leave/delete behavior, GM transfer, or Museum gameplay.
 - Keep categorical references in lookup tables with foreign keys.
 - Prepared content is relational: games, threads, locations, questions, and
   answer options. Each prepared-game row represents a specific version.
-- Store complete English/Greek content, answers, explanations and provenance.
+- Store complete plain-text content, answers, explanations and provenance.
+  The user's subsequent clarification removes bilingual fields and retains English;
+  no translation tables or language-keyed DTOs are included.
   Bilingual columns are sufficient; no configurable localization framework.
 - Locations retain private coordinates, arrival-zone configuration, and site
   validation. Real City availability requires validated sites. Demo content
@@ -35,7 +37,7 @@ guests, leave/delete behavior, GM transfer, or Museum gameplay.
 Both require authentication and expose no answers, targets, or internal AI markers.
 Selection does not create a lobby or start anything.
 
-Require complete, versioned English/Greek content before selection. Opt-in
+Require complete, versioned plain-text content before selection. Opt-in
 `local,prepared-game-fixtures` initialization provides complete demo City and
 Museum definitions, excludes production profiles, and preserves existing rows.
 Existing lobby-fixture behavior remains unchanged.

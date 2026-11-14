@@ -87,7 +87,7 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
         Lobby lobby = lobbies.save(new Lobby(
                 UUID.randomUUID(),
                 game.modeReference(),
-                game.titleEn(),
+                game.title(),
                 waiting,
                 2,
                 game.id(),

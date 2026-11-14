@@ -24,11 +24,8 @@ public class PreparedAnswerOption {
     @Column(name = "position", nullable = false)
     private int position;
 
-    @Column(name = "text_en", nullable = false)
-    private String textEn;
-
-    @Column(name = "text_el", nullable = false)
-    private String textEl;
+    @Column(name = "text", nullable = false)
+    private String text;
 
     @Column(name = "correct", nullable = false)
     private boolean correct;
@@ -37,12 +34,11 @@ public class PreparedAnswerOption {
     }
 
     public PreparedAnswerOption(
-            UUID id, PreparedQuestion question, int position, String textEn, String textEl, boolean correct) {
+            UUID id, PreparedQuestion question, int position, String text, boolean correct) {
         this.id = id;
         this.question = question;
         this.position = position;
-        this.textEn = textEn;
-        this.textEl = textEl;
+        this.text = text;
         this.correct = correct;
     }
 
@@ -58,12 +54,8 @@ public class PreparedAnswerOption {
         return position;
     }
 
-    public String textEn() {
-        return textEn;
-    }
-
-    public String textEl() {
-        return textEl;
+    public String text() {
+        return text;
     }
 
     public boolean correct() {
@@ -71,6 +63,6 @@ public class PreparedAnswerOption {
     }
 
     public boolean isComplete() {
-        return position > 0 && PreparedGame.text(textEn) && PreparedGame.text(textEl);
+        return position > 0 && PreparedGame.text(text);
     }
 }

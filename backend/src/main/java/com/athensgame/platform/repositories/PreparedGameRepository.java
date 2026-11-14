@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface PreparedGameRepository extends JpaRepository<PreparedGame, UUID> {
 
     @EntityGraph(attributePaths = "mode")
-    List<PreparedGame> findByMode_NameAndAvailableTrueOrderByTitleEnAscIdAsc(String modeName);
+    List<PreparedGame> findByMode_NameAndAvailableTrueOrderByTitleAscIdAsc(String modeName);
 
     @Override
     @EntityGraph(attributePaths = "mode")

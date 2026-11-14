@@ -33,29 +33,17 @@ public class PreparedQuestion {
     @Column(name = "position", nullable = false)
     private int position;
 
-    @Column(name = "prompt_en", nullable = false)
-    private String promptEn;
+    @Column(name = "prompt", nullable = false)
+    private String prompt;
 
-    @Column(name = "prompt_el", nullable = false)
-    private String promptEl;
+    @Column(name = "answer", nullable = false)
+    private String answer;
 
-    @Column(name = "answer_en", nullable = false)
-    private String answerEn;
+    @Column(name = "explanation", nullable = false)
+    private String explanation;
 
-    @Column(name = "answer_el", nullable = false)
-    private String answerEl;
-
-    @Column(name = "explanation_en", nullable = false)
-    private String explanationEn;
-
-    @Column(name = "explanation_el", nullable = false)
-    private String explanationEl;
-
-    @Column(name = "provenance_en", nullable = false)
-    private String provenanceEn;
-
-    @Column(name = "provenance_el", nullable = false)
-    private String provenanceEl;
+    @Column(name = "provenance", nullable = false)
+    private String provenance;
 
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
@@ -66,20 +54,15 @@ public class PreparedQuestion {
 
     public PreparedQuestion(
             UUID id, PreparedGame game, PreparedLocation location, int position,
-            String promptEn, String promptEl, String answerEn, String answerEl,
-            String explanationEn, String explanationEl, String provenanceEn, String provenanceEl) {
+            String prompt, String answer, String explanation, String provenance) {
         this.id = id;
         this.game = game;
         this.location = location;
         this.position = position;
-        this.promptEn = promptEn;
-        this.promptEl = promptEl;
-        this.answerEn = answerEn;
-        this.answerEl = answerEl;
-        this.explanationEn = explanationEn;
-        this.explanationEl = explanationEl;
-        this.provenanceEn = provenanceEn;
-        this.provenanceEl = provenanceEl;
+        this.prompt = prompt;
+        this.answer = answer;
+        this.explanation = explanation;
+        this.provenance = provenance;
     }
 
     public void addAnswerOption(PreparedAnswerOption option) {
@@ -102,36 +85,20 @@ public class PreparedQuestion {
         return position;
     }
 
-    public String promptEn() {
-        return promptEn;
+    public String prompt() {
+        return prompt;
     }
 
-    public String promptEl() {
-        return promptEl;
+    public String answer() {
+        return answer;
     }
 
-    public String answerEn() {
-        return answerEn;
+    public String explanation() {
+        return explanation;
     }
 
-    public String answerEl() {
-        return answerEl;
-    }
-
-    public String explanationEn() {
-        return explanationEn;
-    }
-
-    public String explanationEl() {
-        return explanationEl;
-    }
-
-    public String provenanceEn() {
-        return provenanceEn;
-    }
-
-    public String provenanceEl() {
-        return provenanceEl;
+    public String provenance() {
+        return provenance;
     }
 
     public List<PreparedAnswerOption> answerOptions() {
@@ -139,10 +106,10 @@ public class PreparedQuestion {
     }
 
     public boolean isComplete() {
-        if (position < 1 || !PreparedGame.text(promptEn) || !PreparedGame.text(promptEl)
-                || !PreparedGame.text(answerEn) || !PreparedGame.text(answerEl)
-                || !PreparedGame.text(explanationEn) || !PreparedGame.text(explanationEl)
-                || !PreparedGame.text(provenanceEn) || !PreparedGame.text(provenanceEl)
+        if (position < 1 || !PreparedGame.text(prompt)
+                || !PreparedGame.text(answer)
+                || !PreparedGame.text(explanation)
+                || !PreparedGame.text(provenance)
                 || answerOptions.size() < 2) {
             return false;
         }
@@ -150,8 +117,7 @@ public class PreparedQuestion {
                 .filter(PreparedAnswerOption::correct).toList();
         return correct.size() == 1
                 && correct.getFirst().isComplete()
-                && answerEn.equals(correct.getFirst().textEn())
-                && answerEl.equals(correct.getFirst().textEl())
+                && answer.equals(correct.getFirst().text())
                 && answerOptions.stream().allMatch(PreparedAnswerOption::isComplete);
     }
 }
