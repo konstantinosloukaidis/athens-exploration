@@ -13,8 +13,8 @@ first; both modes remain available.
 - Use the approved Mediterranean Monolith system as-is: its colors, Outfit and
   Inter typography, spacing, rounded cards, pill actions, safe-area layout, and
   high-contrast field-readable controls.
-- Support English and Greek on this page, with a locale control consistent with
-  the supplied header.
+- Route every visible string through i18n JSON resources, with a locale control
+  consistent with the supplied header.
 - Selecting a mode navigates to that mode's personal-lobbies route.
 - Omit placeholder copy, public-lobby discovery, and navigation items whose
   behavior is not specified. Do not create or start a game from this page.
@@ -40,9 +40,10 @@ first; both modes remain available.
 - Use Expo Router for file-based routes; each route delegates rendering to a
   feature screen component.
 - Keep mode-selection and personal-lobby UI under focused feature directories.
-- Keep shared visual values and English/Greek labels in dedicated theme and
-  localization modules. Keep the existing API client separate and unchanged.
-- Keep locale in app-level state so language changes survive route navigation.
+- Keep shared visual values in a theme module and all frontend wording in i18n
+  JSON resources. Provide English source strings and empty Greek values for the
+  user to translate; empty values fall back to English until translated.
+- Keep locale in app-level i18n state so language changes survive route navigation.
 - Use route parameters for the selected mode and typed screen props for preview
   data and action callbacks.
 
@@ -57,8 +58,8 @@ first; both modes remain available.
 
 ## Verification
 
-- Both routes render with the approved visual system and correct English/Greek
-  labels.
+- Both routes render with the approved visual system and source all visible
+  wording from i18n JSON resources.
 - Mode selection and mode tabs navigate to the correct personal-lobby view.
 - The personal-lobby view renders empty, multiple-City, and single-Museum data
   states without showing public lobbies or hidden location details.
