@@ -13,7 +13,8 @@ DROP TABLE IF EXISTS
     athens.lobby_statuses,
     athens.game_modes,
     athens.roles,
-    athens.accounts
+    athens.accounts,
+    athens.account_details
 CASCADE;
 
 DROP SEQUENCE IF EXISTS
