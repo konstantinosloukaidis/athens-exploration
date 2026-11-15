@@ -109,3 +109,111 @@ test('join form submits a trimmed invitation token and shows actual request erro
   assert.ok(failed.some((element) => element.props.description === 'api.requestFailed'));
   assert.ok(!failed.some((element) => element.type.name === 'JoinLobbyPreview'));
 });
+
+const cityLobby = {
+  id: 8,
+  game: { id: 7, version: 3, mode: 'city', title: 'Prepared game' },
+  status: 'waiting',
+  capacity: 2,
+  playerCount: 1,
+  followUpsEnabled: false,
+  everyoneReady: false,
+  participants: [{ accountId: 5, gameMaster: true, ready: false, teamNumber: 1 }],
+  playSessionId: null,
+  startedAt: null,
+  deadline: null,
+};
+const cityGame = {
+  id: 7, version: 3, mode: 'city', title: 'Prepared game', description: 'City game',
+  demo: true, premium: false,
+  settings: {
+    durationMinutes: 30, playerCapacity: 2, threadCount: 1, locationsPerThread: [1],
+    maxActiveThreads: 1, optionalFollowUpsUnscored: false, teamCount: 1, playersPerTeam: 2,
+  },
+};
+
+function room(props) {
+  const LobbyRoomScreen = screen('src/features/lobbies/LobbyRoomScreen.tsx');
+  const calls = { readiness: [], start: 0, retry: 0 };
+  const tree = elements(LobbyRoomScreen({
+    details: cityLobby,
+    game: cityGame,
+    currentAccountId: 5,
+    loading: false,
+    mutating: false,
+    onRetry: () => calls.retry++,
+    onSetReadiness: (ready) => calls.readiness.push(ready),
+    onStart: () => calls.start++,
+    ...props,
+  }));
+  const button = (label) => tree.find((node) => node.type.name === 'Button' && node.props.label === label);
+  const texts = tree.filter((node) => node.type === 'Text').map((node) => node.props.children);
+  return { tree, calls, button, texts };
+}
+
+test('lobby room lets a City participant toggle readiness and only a ready Game Master start', () => {
+  const waiting = room();
+  assert.ok(waiting.texts.includes('Prepared game'));
+  assert.ok(waiting.texts.includes('lobbyRoom.waitingForReady'));
+  assert.ok(waiting.tree.some((node) => node.props.label === 'lobbyRoom.notReady'));
+  assert.equal(waiting.button('lobbyRoom.start'), undefined);
+  waiting.button('lobbyRoom.markReady').props.onPress();
+  assert.deepEqual(waiting.calls.readiness, [true]);
+
+  const ready = room({
+    details: { ...cityLobby, everyoneReady: true, participants: [{ ...cityLobby.participants[0], ready: true }] },
+    mutating: true,
+  });
+  assert.equal(ready.button('lobbyRoom.markNotReady').props.disabled, true);
+  ready.button('lobbyRoom.markNotReady').props.onPress();
+  assert.deepEqual(ready.calls.readiness, [false]);
+  assert.equal(ready.button('lobbyRoom.start').props.disabled, true);
+  ready.button('lobbyRoom.start').props.onPress();
+  assert.equal(ready.calls.start, 1);
+
+  const member = room({
+    details: {
+      ...cityLobby,
+      everyoneReady: true,
+      participants: [{ ...cityLobby.participants[0], gameMaster: false, ready: true }],
+    },
+  });
+  assert.equal(member.button('lobbyRoom.start'), undefined);
+});
+
+test('lobby room hides controls for Museum, unconfigured, version-mismatched, and started lobbies', () => {
+  const museumGame = {
+    ...cityGame, mode: 'museum',
+    settings: { durationMinutes: 30, playerCapacity: 2, questionCount: 5, teamCount: 1, playersPerTeam: 2 },
+  };
+  const museum = room({
+    details: { ...cityLobby, game: { ...cityLobby.game, mode: 'museum' }, everyoneReady: true },
+    game: museumGame,
+  });
+  assert.equal(museum.button('lobbyRoom.markReady'), undefined);
+  assert.ok(museum.button('lobbyRoom.start'));
+
+  const unconfigured = room({ details: { ...cityLobby, game: null }, game: null });
+  assert.ok(unconfigured.tree.some((node) => node.props.description === 'lobbyRoom.unconfigured'));
+  assert.equal(unconfigured.button('lobbyRoom.markReady'), undefined);
+
+  const mismatch = room({ game: { ...cityGame, version: 4 } });
+  assert.ok(mismatch.tree.some((node) => node.props.description === 'lobbyRoom.versionUnavailable'));
+  assert.ok(!mismatch.texts.includes('Prepared game'));
+  assert.equal(mismatch.button('lobbyRoom.markReady'), undefined);
+  assert.equal(mismatch.button('lobbyRoom.start'), undefined);
+
+  const started = room({ details: { ...cityLobby, status: 'inRoute', playSessionId: 99, everyoneReady: true } });
+  assert.ok(started.tree.some((node) => node.props.description === 'lobbyRoom.session'));
+  assert.equal(started.button('lobbyRoom.markReady'), undefined);
+  assert.equal(started.button('lobbyRoom.start'), undefined);
+});
+
+test('lobby room shows loading, retryable load errors, and mutation errors', () => {
+  assert.ok(room({ details: null, game: null, loading: true }).texts.includes('lobbyRoom.loading'));
+  const failed = room({ details: null, game: null, loadError: 'api.requestFailed' });
+  assert.ok(failed.tree.some((node) => node.props.description === 'api.requestFailed'));
+  failed.button('api.retry').props.onPress();
+  assert.equal(failed.calls.retry, 1);
+  assert.ok(room({ mutationError: 'nope' }).tree.some((node) => node.props.description === 'nope'));
+});
