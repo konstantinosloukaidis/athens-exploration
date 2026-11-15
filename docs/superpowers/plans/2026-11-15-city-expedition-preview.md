@@ -244,14 +244,20 @@ when available, and explicit Finish. Completing locations must not auto-finish.
 - Create: `mobileapp/app/preview/follow-ups.tsx`
 - Create: `mobileapp/app/preview/finish.tsx`
 - Modify: `mobileapp/app/_layout.tsx`
+- Modify: `mobileapp/app/lobbies/index.tsx`
+- Modify: `mobileapp/src/features/expeditionPreview/ThreadSelectionOverviewScreen.tsx`
+- Test: `mobileapp/tests/expeditionPreview/threadSelectionOverview.test.cjs`
 - Create: `mobileapp/tests/expeditionPreview/routes.test.cjs`
+- Modify: `mobileapp/tests/navigation/routes.test.cjs`
 
 - [ ] Cherry-pick each screen-agent commit from its isolated worktree; resolve no shared-file changes because worker ownership is disjoint.
 - [ ] Add route containers that select only the needed preview-store state, dispatch the typed actions, and navigate along the approved sequence.
+- [ ] Reset preview state from the Personal Lobbies entry so each newly opened sample starts fresh. Disable thread continuation when the active thread is complete until another incomplete thread is explicitly activated.
 - [ ] Ensure returning to thread overview and switching away/back preserves progress. After simulated arrival, route to an unlocked unanswered follow-up if present; otherwise return to overview, or open Finish after the third location.
 - [ ] After answering/skipping a follow-up, route to overview unless all three locations are complete. From Finish, permit reopening any unlocked unanswered follow-up. Call `finish()` only from its explicit button.
 - [ ] Test the five route transitions and confirm no route imports or invokes `src/api/*`, `fetch`, geolocation, or persistence.
 - [ ] Verify all five preview routes are session-protected in `tests/navigation/routes.test.cjs`.
+- [ ] Test that a completed active thread cannot be continued until the player explicitly activates another available thread.
 - [ ] Run `node --test tests/expeditionPreview/*.test.cjs tests/lobbies/dataScreens.test.cjs tests/navigation/routes.test.cjs` from `mobileapp/`.
 - [ ] Run `npm run typecheck` from `mobileapp/`.
 - [ ] Run `npx expo export --platform ios` from `mobileapp/`.
