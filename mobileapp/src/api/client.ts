@@ -10,8 +10,8 @@ type UnauthorizedObserver = {
 };
 
 export class ApiError extends Error {
-  constructor(readonly status: number) {
-    super(`Athens API request failed (${status})`);
+  constructor(readonly status: number, readonly detail?: string) {
+    super(detail || `Athens API request failed (${status})`);
   }
 }
 
@@ -60,7 +60,11 @@ export class HttpClient {
         && path !== '/api/auth/csrf'
         && revision !== undefined
       ) this.unauthorized?.notify(revision);
-      throw new ApiError(response.status);
+      const problem = await response.json().catch(() => null);
+      const detail = typeof problem?.code === 'string' && typeof problem?.detail === 'string'
+        ? problem.detail
+        : undefined;
+      throw new ApiError(response.status, detail);
     }
     return response;
   }

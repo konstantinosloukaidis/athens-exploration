@@ -180,14 +180,16 @@ test('lobby details and lifecycle mutations use the backend contracts', async (t
 
 test('lobby write failures reject with the backend status instead of empty success data', async (t) => {
   const { lobbies, ApiError } = setup(t, [
-    csrf('create-csrf'), new Response(null, { status: 500 }),
+    csrf('create-csrf'), Response.json({ detail: 'Internal server detail' }, { status: 500 }),
     csrf('join-csrf'), new Response(null, { status: 400 }),
-    csrf('ready-csrf'), new Response(null, { status: 409 }),
-    csrf('start-csrf'), new Response(null, { status: 409 }),
+    csrf('ready-csrf'), Response.json({
+      code: 'READINESS_LOCKED', detail: 'Readiness cannot change after start',
+    }, { status: 409 }),
+    csrf('start-csrf'), new Response('Not JSON', { status: 409 }),
   ]);
   await assert.rejects(
     lobbies.create({ gameId: 7, version: 1, followUpsEnabled: true }),
-    (error) => error instanceof ApiError && error.status === 500,
+    (error) => error instanceof ApiError && error.status === 500 && error.detail === undefined,
   );
   await assert.rejects(
     lobbies.join('INVALID9'),
@@ -195,11 +197,13 @@ test('lobby write failures reject with the backend status instead of empty succe
   );
   await assert.rejects(
     lobbies.setReadiness(8, true),
-    (error) => error instanceof ApiError && error.status === 409,
+    (error) => error instanceof ApiError && error.status === 409
+      && error.detail === 'Readiness cannot change after start'
+      && error.message === 'Readiness cannot change after start',
   );
   await assert.rejects(
     lobbies.start(8),
-    (error) => error instanceof ApiError && error.status === 409,
+    (error) => error instanceof ApiError && error.status === 409 && error.detail === undefined,
   );
 });
 

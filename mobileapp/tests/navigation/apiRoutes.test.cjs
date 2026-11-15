@@ -193,19 +193,17 @@ test('successful Museum join selects Museum, refreshes the list, and returns to 
   ]);
 });
 
-function loadLobbyRoom({ params = { lobbyId: '8' }, lobbiesApi = {}, gamesApi = {} } = {}) {
+function loadLobbyRoom({ params = { lobbyId: '8' }, lobbiesApi = {} } = {}) {
   const calls = [];
   const values = [];
+  const setters = [];
   let stateIndex = 0;
   class ApiError extends Error {
-    constructor(status) { super(); this.status = status; }
+    constructor(status, detail) { super(detail); this.status = status; this.detail = detail; }
   }
   const store = {
     details: null,
-    game: null,
-    setActiveLobby(details, loadedGame) { this.details = details; this.game = loadedGame; },
-    updateDetails(details) { this.details = details; },
-    clear() { this.details = null; this.game = null; },
+    setDetails(details) { store.details = details; },
   };
   const useLobbyStore = (select) => select(store);
   useLobbyStore.getState = () => store;
@@ -214,23 +212,28 @@ function loadLobbyRoom({ params = { lobbyId: '8' }, lobbiesApi = {}, gamesApi = 
   overrides.react.useState = (initial) => {
     const index = stateIndex++;
     if (!(index in values)) values[index] = initial;
-    return [values[index], (value) => { values[index] = value; }];
+    setters[index] ??= (value) => { values[index] = value; };
+    return [values[index], setters[index]];
   };
-  const refs = [];
-  let refIndex = 0;
-  overrides.react.useRef = (initial) => (refs[refIndex++] ??= { current: initial });
-  let lastDeps;
-  let cleanup;
-  overrides.react.useEffect = (effect, deps) => {
-    const key = deps.join();
-    if (key !== lastDeps) { lastDeps = key; cleanup?.(); cleanup = effect(); }
+  const memos = [];
+  let memoIndex = 0;
+  overrides.react.useMemo = (factory, deps) => {
+    const index = memoIndex++;
+    if (!memos[index] || deps.some((dep, i) => dep !== memos[index].deps[i])) {
+      memos[index] = { value: factory(), deps };
+    }
+    return memos[index].value;
   };
+  overrides.react.useCallback = (callback, deps) => overrides.react.useMemo(() => callback, deps);
+  let focusEffect;
+  let lastEffect;
+  const blur = () => { lastEffect = undefined; };
+  overrides['expo-router'].useFocusEffect = (effect) => { focusEffect = effect; };
+  const t = (key) => key;
+  overrides['react-i18next'].useTranslation = () => ({ t });
   overrides['../../src/api/client'] = { ApiError };
   overrides['../../src/api/lobbies'] = {
     LobbiesApi: class { constructor() { Object.assign(this, lobbiesApi); } },
-  };
-  overrides['../../src/api/games'] = {
-    GamesApi: class { constructor() { Object.assign(this, gamesApi); } },
   };
   overrides['../../src/features/lobbies/LobbyRoomScreen'] = { default: 'LobbyRoomScreen' };
   overrides['../../src/stores/authStore'] = {
@@ -238,48 +241,43 @@ function loadLobbyRoom({ params = { lobbyId: '8' }, lobbiesApi = {}, gamesApi = 
   };
   overrides['../../src/stores/lobbyStore'] = { useLobbyStore };
   const Route = loadModule(path.join(root, 'app/lobbies/lobby.tsx'), overrides).default;
-  const render = () => { stateIndex = 0; refIndex = 0; return Route(); };
+  const render = () => {
+    stateIndex = 0;
+    memoIndex = 0;
+    const screen = Route();
+    if (focusEffect !== lastEffect) {
+      lastEffect = focusEffect;
+      focusEffect();
+    }
+    return screen;
+  };
   const settle = () => new Promise((resolve) => setImmediate(resolve));
-  return { render, settle, store, calls, ApiError };
+  return { render, blur, settle, store, calls, ApiError };
 }
 
 const selected = { id: game.id, version: game.version };
 const lobbyDetails = (overrides = {}) => ({ id: 8, game: selected, ...overrides });
 
-test('lobby room loads details then the matching game', async () => {
+test('lobby room loads only lobby details', async () => {
   const room = loadLobbyRoom({
     lobbiesApi: { details: (id) => { room.calls.push({ details: id }); return Promise.resolve(lobbyDetails()); } },
-    gamesApi: { details: (id) => { room.calls.push({ game: id }); return Promise.resolve(game); } },
   });
   room.render();
   await room.settle();
   const screen = room.render();
-  assert.deepEqual(room.calls, [{ details: 8 }, { game: game.id }]);
-  assert.equal(room.store.game, game);
+  assert.deepEqual(room.calls, [{ details: 8 }]);
+  assert.equal(screen.props.details, room.store.details);
   assert.equal(screen.props.currentAccountId, 5);
   assert.equal(screen.props.loading, false);
 });
 
-test('lobby room skips the game request without a selected game', async () => {
+test('lobby room loads an unconfigured lobby', async () => {
   const room = loadLobbyRoom({
     lobbiesApi: { details: () => Promise.resolve(lobbyDetails({ game: null })) },
-    gamesApi: { details: () => { throw new Error('unexpected'); } },
   });
   room.render();
   await room.settle();
   assert.equal(room.store.details.game, null);
-  assert.equal(room.store.game, null);
-});
-
-test('lobby room rejects a mismatched game version', async () => {
-  const room = loadLobbyRoom({
-    lobbiesApi: { details: () => Promise.resolve(lobbyDetails()) },
-    gamesApi: { details: () => Promise.resolve({ ...game, version: game.version + 1 }) },
-  });
-  room.render();
-  await room.settle();
-  assert.equal(room.store.game, null);
-  assert.equal(room.render().props.loadError, 'lobbyRoom.versionUnavailable');
 });
 
 test('lobby room surfaces a load error and retries', async () => {
@@ -293,13 +291,13 @@ test('lobby room surfaces a load error and retries', async () => {
   room.render();
   await room.settle();
   const failed = room.render();
-  assert.equal(failed.props.loadError, 'api.requestFailed');
+  assert.equal(failed.props.error, 'api.requestFailed');
   assert.equal(room.store.details, null);
   failed.props.onRetry();
   room.render();
   await room.settle();
   const retried = room.render();
-  assert.equal(retried.props.loadError, undefined);
+  assert.equal(retried.props.error, undefined);
   assert.equal(attempts, 2);
   assert.equal(room.store.details.id, 8);
 });
@@ -318,7 +316,6 @@ test('lobby room applies readiness and start responses and stays on the room', a
       setReadiness: (id, value) => { room.calls.push({ ready: [id, value] }); return Promise.resolve(ready); },
       start: (id) => { room.calls.push({ start: id }); return Promise.resolve(started); },
     },
-    gamesApi: { details: () => Promise.resolve(game) },
   });
   room.render();
   await room.settle();
@@ -329,52 +326,20 @@ test('lobby room applies readiness and start responses and stays on the room', a
   assert.deepEqual(room.calls, [{ ready: [8, true] }, { start: 8 }]);
 });
 
-test('lobby room keeps stored details on a mismatched or failed mutation', async () => {
+test('lobby room keeps stored details when a readiness request fails', async () => {
   const original = lobbyDetails();
-  let mode = 'mismatch';
   let room;
   room = loadLobbyRoom({
     lobbiesApi: {
       details: () => Promise.resolve(original),
-      setReadiness: () => (mode === 'mismatch'
-        ? Promise.resolve(lobbyDetails({ game: { ...selected, version: 99 } }))
-        : Promise.reject(new room.ApiError(409))),
+      setReadiness: () => Promise.reject(new room.ApiError(409, 'Readiness cannot change after start')),
     },
-    gamesApi: { details: () => Promise.resolve(game) },
   });
   room.render();
   await room.settle();
   await room.render().props.onSetReadiness(true);
   assert.equal(room.store.details, original);
-  assert.equal(room.render().props.mutationError, 'lobbyRoom.versionUnavailable');
-  mode = 'fail';
-  await room.render().props.onSetReadiness(true);
-  assert.equal(room.store.details, original);
-  assert.equal(room.render().props.mutationError, 'api.requestFailed');
-});
-
-test('lobby room ignores a stale mutation response after the route changes', async () => {
-  const params = { lobbyId: '8' };
-  let resolveReady;
-  const other = lobbyDetails({ id: 9 });
-  const room = loadLobbyRoom({
-    params,
-    lobbiesApi: {
-      details: (id) => Promise.resolve(id === 8 ? lobbyDetails() : other),
-      setReadiness: () => new Promise((resolve) => { resolveReady = resolve; }),
-    },
-    gamesApi: { details: () => Promise.resolve(game) },
-  });
-  room.render();
-  await room.settle();
-  const pending = room.render().props.onSetReadiness(true);
-  params.lobbyId = '9';
-  room.render();
-  await room.settle();
-  resolveReady(lobbyDetails({ ready: true }));
-  await pending;
-  assert.equal(room.store.details, other);
-  assert.equal(room.render().props.mutationError, undefined);
+  assert.equal(room.render().props.error, 'Readiness cannot change after start');
 });
 
 test('lobby room does not render a previous lobby while another route loads', async () => {
@@ -382,31 +347,47 @@ test('lobby room does not render a previous lobby while another route loads', as
   const room = loadLobbyRoom({
     params,
     lobbiesApi: { details: (id) => (id === 8 ? Promise.resolve(lobbyDetails()) : new Promise(() => {})) },
-    gamesApi: { details: () => Promise.resolve(game) },
   });
   room.render();
   await room.settle();
   assert.equal(room.render().props.details.id, 8);
-  room.store.setActiveLobby(lobbyDetails(), game);
   params.lobbyId = '9';
   const screen = room.render();
   assert.equal(screen.props.details, null);
-  assert.equal(screen.props.game, null);
 });
 
-test('lobby room blocks a synchronous duplicate mutation', async () => {
-  let calls = 0;
+test('lobby room shows loading until a readiness request finishes', async () => {
+  let resolveReady;
   const room = loadLobbyRoom({
     lobbiesApi: {
       details: () => Promise.resolve(lobbyDetails()),
-      setReadiness: () => { calls += 1; return new Promise(() => {}); },
+      setReadiness: () => new Promise((resolve) => { resolveReady = resolve; }),
     },
-    gamesApi: { details: () => Promise.resolve(game) },
   });
   room.render();
   await room.settle();
-  const screen = room.render();
-  screen.props.onSetReadiness(true);
-  screen.props.onSetReadiness(true);
-  assert.equal(calls, 1);
+  const saving = room.render().props.onSetReadiness(true);
+  assert.equal(room.render().props.loading, true);
+  const ready = lobbyDetails({ everyoneReady: true });
+  resolveReady(ready);
+  await saving;
+  assert.equal(room.render().props.loading, false);
+  assert.equal(room.store.details, ready);
+});
+
+test('returning to the same lobby reloads its latest data', async () => {
+  let latest = lobbyDetails();
+  const room = loadLobbyRoom({
+    lobbiesApi: {
+      details: () => Promise.resolve(latest),
+    },
+  });
+  room.render();
+  await room.settle();
+  room.blur();
+  latest = lobbyDetails({ everyoneReady: true });
+  room.render();
+  await room.settle();
+  assert.equal(room.store.details, latest);
+  assert.equal(room.render().props.loading, false);
 });

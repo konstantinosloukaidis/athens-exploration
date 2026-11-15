@@ -28,7 +28,7 @@ export default function CreateLobbyRoute() {
     }).catch((requestError: unknown) => {
       if (!active) return;
       setError(requestError instanceof ApiError
-        ? t('api.requestFailed', { status: requestError.status })
+        ? requestError.detail || t('api.requestFailed', { status: requestError.status })
         : t('api.networkFailed'));
     }).finally(() => {
       if (active) setLoading(false);
