@@ -216,10 +216,14 @@ function loadLobbyRoom({ params = { lobbyId: '8' }, lobbiesApi = {}, gamesApi = 
     if (!(index in values)) values[index] = initial;
     return [values[index], (value) => { values[index] = value; }];
   };
+  const refs = [];
+  let refIndex = 0;
+  overrides.react.useRef = (initial) => (refs[refIndex++] ??= { current: initial });
   let lastDeps;
+  let cleanup;
   overrides.react.useEffect = (effect, deps) => {
     const key = deps.join();
-    if (key !== lastDeps) { lastDeps = key; effect(); }
+    if (key !== lastDeps) { lastDeps = key; cleanup?.(); cleanup = effect(); }
   };
   overrides['../../src/api/client'] = { ApiError };
   overrides['../../src/api/lobbies'] = {
@@ -234,7 +238,7 @@ function loadLobbyRoom({ params = { lobbyId: '8' }, lobbiesApi = {}, gamesApi = 
   };
   overrides['../../src/stores/lobbyStore'] = { useLobbyStore };
   const Route = loadModule(path.join(root, 'app/lobbies/lobby.tsx'), overrides).default;
-  const render = () => { stateIndex = 0; return Route(); };
+  const render = () => { stateIndex = 0; refIndex = 0; return Route(); };
   const settle = () => new Promise((resolve) => setImmediate(resolve));
   return { render, settle, store, calls, ApiError };
 }
@@ -347,4 +351,62 @@ test('lobby room keeps stored details on a mismatched or failed mutation', async
   await room.render().props.onSetReadiness(true);
   assert.equal(room.store.details, original);
   assert.equal(room.render().props.mutationError, 'api.requestFailed');
+});
+
+test('lobby room ignores a stale mutation response after the route changes', async () => {
+  const params = { lobbyId: '8' };
+  let resolveReady;
+  const other = lobbyDetails({ id: 9 });
+  const room = loadLobbyRoom({
+    params,
+    lobbiesApi: {
+      details: (id) => Promise.resolve(id === 8 ? lobbyDetails() : other),
+      setReadiness: () => new Promise((resolve) => { resolveReady = resolve; }),
+    },
+    gamesApi: { details: () => Promise.resolve(game) },
+  });
+  room.render();
+  await room.settle();
+  const pending = room.render().props.onSetReadiness(true);
+  params.lobbyId = '9';
+  room.render();
+  await room.settle();
+  resolveReady(lobbyDetails({ ready: true }));
+  await pending;
+  assert.equal(room.store.details, other);
+  assert.equal(room.render().props.mutationError, undefined);
+});
+
+test('lobby room does not render a previous lobby while another route loads', async () => {
+  const params = { lobbyId: '8' };
+  const room = loadLobbyRoom({
+    params,
+    lobbiesApi: { details: (id) => (id === 8 ? Promise.resolve(lobbyDetails()) : new Promise(() => {})) },
+    gamesApi: { details: () => Promise.resolve(game) },
+  });
+  room.render();
+  await room.settle();
+  assert.equal(room.render().props.details.id, 8);
+  room.store.setActiveLobby(lobbyDetails(), game);
+  params.lobbyId = '9';
+  const screen = room.render();
+  assert.equal(screen.props.details, null);
+  assert.equal(screen.props.game, null);
+});
+
+test('lobby room blocks a synchronous duplicate mutation', async () => {
+  let calls = 0;
+  const room = loadLobbyRoom({
+    lobbiesApi: {
+      details: () => Promise.resolve(lobbyDetails()),
+      setReadiness: () => { calls += 1; return new Promise(() => {}); },
+    },
+    gamesApi: { details: () => Promise.resolve(game) },
+  });
+  room.render();
+  await room.settle();
+  const screen = room.render();
+  screen.props.onSetReadiness(true);
+  screen.props.onSetReadiness(true);
+  assert.equal(calls, 1);
 });

@@ -131,7 +131,7 @@
     "duration": "Όριο διάρκειας",
     "capacity": "Χωρητικότητα παικτών",
     "capacityValue": "{{count}} παίκτες",
-    "party": "Δομή ομάδων",
+    "party": "Σύνθεση ομάδας",
     "partyValue": "Κάθε ομάδα έχει {{players}} παίκτες ({{teams}} ομάδες)",
     "activeThreads": "Όριο ενεργών νημάτων",
     "activeThreadValue_one": "{{count}} ενεργό νήμα",
