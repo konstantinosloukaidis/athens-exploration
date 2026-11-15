@@ -230,7 +230,7 @@ when available, and explicit Finish. Completing locations must not auto-finish.
 
 - [ ] Test the completed state, localized session-cap label, optional follow-up action visibility, and explicit Finish callback.
 - [ ] Run the focused test and confirm it fails before implementing the screen.
-- [ ] Compose the screen from existing generic components and dedicated styles; use only `expeditionPreview.finish.*` keys.
+- [ ] Compose the screen from existing generic components and dedicated styles; use `expeditionPreview.finish.*` keys and the shared `gameCatalog.duration` key for the session cap.
 - [ ] Run the focused test and commit only the three owned files as `feat: add expedition preview finish screen`.
 
 ## Task 7: Integrate routes and verify the full local journey
