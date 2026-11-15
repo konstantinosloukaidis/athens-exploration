@@ -30,6 +30,7 @@ export default function RootLayout() {
         <Stack.Screen name="lobbies/index" />
         <Stack.Screen name="lobbies/create" />
         <Stack.Screen name="lobbies/join" />
+        <Stack.Screen name="lobbies/lobby" />
         <Stack.Screen name="lobbies/settings/[gameId]" />
         <Stack.Screen name="preview/lobby" />
         <Stack.Screen name="preview/threads" />

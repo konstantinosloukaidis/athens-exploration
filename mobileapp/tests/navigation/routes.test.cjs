@@ -180,6 +180,12 @@ test('City preview entry opens the local preview route without an API action', (
   assert.deepEqual(calls, [{ resetPreview: true }, '/preview/lobby']);
 });
 
+test('lobby card opens the backend lobby room by ID', () => {
+  const { component: Route, calls } = load('app/lobbies/index.tsx');
+  Route().props.onOpenLobby({ id: 8 });
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ pathname: '/lobbies/lobby', params: { lobbyId: '8' } }]);
+});
+
 test('switching lobby mode updates state without navigating', () => {
   const { component: Route, calls } = load('app/lobbies/index.tsx');
   Route().props.onSelectMode('museum');
@@ -222,7 +228,7 @@ test('startup opens login without making an identity request', (t) => {
 
 test('root protects every route by session identity', () => {
   const routes = [
-    'index', 'lobbies/index', 'lobbies/create', 'lobbies/join', 'lobbies/settings/[gameId]',
+    'index', 'lobbies/index', 'lobbies/create', 'lobbies/join', 'lobbies/lobby', 'lobbies/settings/[gameId]',
     'preview/lobby', 'preview/threads', 'preview/clue', 'preview/follow-ups', 'preview/finish',
   ];
   for (const [account, expected] of [[null, [true, false]], [{ id: 'account-id' }, [false, true]]]) {
@@ -242,7 +248,7 @@ test('authenticated navigation keeps the shell above the changing screen stack',
   assert.equal(explore.props.children.type.name, 'Stack');
 
   for (const pathname of [
-    '/lobbies', '/lobbies/join', '/lobbies/create', '/lobbies/settings/game-id',
+    '/lobbies', '/lobbies/join', '/lobbies/create', '/lobbies/lobby', '/lobbies/settings/game-id',
     '/preview/lobby', '/preview/threads', '/preview/clue', '/preview/follow-ups', '/preview/finish', '/',
   ]) {
     layout.state.pathname = pathname;
