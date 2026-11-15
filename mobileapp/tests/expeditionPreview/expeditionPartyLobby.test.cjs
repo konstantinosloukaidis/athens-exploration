@@ -36,7 +36,7 @@ test('renders two stacked explorers with localized names, roles, and readiness s
   assert.equal(rows[0].props.value, 'expeditionPreview.lobby.gameMaster');
   assert.equal(rows[0].props.stacked, true);
   assert.equal(rows[1].props.label, 'expeditionPreview.lobby.partner');
-  assert.equal(rows[1].props.value, 'expeditionPreview.lobby.partner');
+  assert.equal(rows[1].props.value, 'expeditionPreview.lobby.explorer');
   assert.equal(rows[1].props.stacked, true);
 
   const badges = tree.filter((element) => element.type.name === 'Badge');

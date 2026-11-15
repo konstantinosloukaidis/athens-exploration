@@ -1,23 +1,36 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import ThreadDetailScreen from '../../src/features/expeditionPreview/ThreadDetailScreen';
 import {
   getCurrentLocationId,
   previewLocations,
   previewThreads,
+  type PreviewFollowUpId,
+  type PreviewLocationId,
 } from '../../src/features/expeditionPreview/previewData';
 import { useExpeditionPreviewStore } from '../../src/stores/expeditionPreviewStore';
 
 export default function ExpeditionPreviewClueRoute() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ locationId?: PreviewLocationId }>();
   const started = useExpeditionPreviewStore((state) => state.started);
   const finished = useExpeditionPreviewStore((state) => state.finished);
   const activeThreadId = useExpeditionPreviewStore((state) => state.activeThreadId);
   const completedLocationIds = useExpeditionPreviewStore((state) => state.completedLocationIds);
   const simulateArrival = useExpeditionPreviewStore((state) => state.simulateArrival);
-  const locationId = getCurrentLocationId(activeThreadId, completedLocationIds);
-  const location = locationId && previewLocations[locationId];
+  const currentLocationId = getCurrentLocationId(activeThreadId, completedLocationIds);
+  const requestedLocationId = params.locationId;
+  const requestedLocation = requestedLocationId && previewLocations[requestedLocationId];
   const thread = previewThreads.find(({ id }) => id === activeThreadId);
   const totalLocations = previewThreads.reduce((total, item) => total + item.locationIds.length, 0);
+  const hasCompletedRequestedLocation = !!requestedLocationId && completedLocationIds.includes(requestedLocationId);
+  const location = (() => {
+    if (!requestedLocationId) {
+      return currentLocationId ? previewLocations[currentLocationId] : undefined;
+    }
+    if (!requestedLocation || requestedLocation.threadId !== activeThreadId) return undefined;
+    if (requestedLocationId === currentLocationId || hasCompletedRequestedLocation) return requestedLocation;
+    return undefined;
+  })();
 
   if (!started) return <Redirect href="/preview/lobby" />;
   if (finished) return <Redirect href="/lobbies" />;
@@ -25,31 +38,32 @@ export default function ExpeditionPreviewClueRoute() {
     return <Redirect href={completedLocationIds.length === totalLocations ? '/preview/finish' : '/preview/threads'} />;
   }
 
-  const continueAfterArrival = () => {
+  const continueAfterArrival = (locationId: PreviewLocationId, followUpId?: PreviewFollowUpId) => {
     const current = useExpeditionPreviewStore.getState();
-    const followUpId = location.followUpId;
-    if (!current.completedLocationIds.includes(location.id)) {
-      router.push('/preview/threads');
+    if (!current.completedLocationIds.includes(locationId)) return;
+    if (current.completedLocationIds.length === totalLocations) {
+      router.replace('/preview/finish');
     } else if (followUpId && current.followUpAnswers[followUpId] === undefined) {
-      router.push('/preview/follow-ups');
-    } else if (current.completedLocationIds.length === totalLocations) {
-      router.push('/preview/finish');
+      router.replace(`/preview/follow-ups?followUpId=${followUpId}`);
     } else {
-      router.push('/preview/threads');
+      router.replace('/preview/threads');
     }
   };
+  const completed = completedLocationIds.includes(location.id);
+  const questionNumber = thread.locationIds.indexOf(location.id) + 1;
 
   return (
     <ThreadDetailScreen
       location={location}
-      questionNumber={thread.locationIds.filter((id) => completedLocationIds.includes(id)).length + 1}
+      questionNumber={questionNumber}
       questionCount={thread.locationIds.length}
-      completed={false}
+      completed={completed}
       onSimulateArrival={() => {
         simulateArrival(location.id);
-        continueAfterArrival();
       }}
-      onBack={continueAfterArrival}
+      onBack={() => {
+        continueAfterArrival(location.id, location.followUpId);
+      }}
     />
   );
 }

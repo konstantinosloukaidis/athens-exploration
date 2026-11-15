@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import Notice from '../../components/Notice';
 import { sharedStyles } from '../../theme/styles';
 import { allLocationsCompletedStyles as styles } from './allLocationsCompleted.styles';
 
@@ -31,6 +32,11 @@ export default function AllLocationsCompletedScreen({
       showsVerticalScrollIndicator={false}
     >
       <Text style={[sharedStyles.heading, styles.title]}>{t('expeditionPreview.finish.title')}</Text>
+      <Notice
+        icon="info"
+        title={t('expeditionPreview.common.previewLabel')}
+        description={t('expeditionPreview.common.simulationNotice')}
+      />
 
       <Card style={styles.card}>
         <Text style={[sharedStyles.body, styles.description]}>{t('expeditionPreview.finish.description')}</Text>

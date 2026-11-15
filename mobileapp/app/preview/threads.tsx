@@ -21,7 +21,8 @@ export default function ExpeditionPreviewThreadsRoute() {
       completedLocationIds={completedLocationIds}
       onSelectThread={selectThread}
       onContinue={() => {
-        if (getCurrentLocationId(activeThreadId, completedLocationIds)) router.push('/preview/clue');
+        const locationId = getCurrentLocationId(activeThreadId, completedLocationIds);
+        if (locationId) router.replace(`/preview/clue?locationId=${locationId}`);
       }}
     />
   );

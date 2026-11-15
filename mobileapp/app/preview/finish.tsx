@@ -27,7 +27,7 @@ export default function ExpeditionPreviewFinishRoute() {
       sessionCapMinutes={30}
       followUpsAvailable={hasUnansweredFollowUp}
       onOpenFollowUps={() => {
-        if (hasUnansweredFollowUp) router.push('/preview/follow-ups');
+        if (hasUnansweredFollowUp) router.replace('/preview/follow-ups');
       }}
       onFinish={() => {
         finish();
