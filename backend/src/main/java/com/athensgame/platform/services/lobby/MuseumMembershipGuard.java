@@ -1,6 +1,5 @@
 package com.athensgame.platform.services.lobby;
 
-import java.util.UUID;
 
 import com.athensgame.platform.exceptions.ErrorCode;
 import com.athensgame.platform.exceptions.PlatformException;
@@ -17,7 +16,7 @@ public class MuseumMembershipGuard {
         this.memberships = memberships;
     }
 
-    public void requireNone(UUID accountId, GameMode mode) {
+    public void requireNone(Long accountId, GameMode mode) {
         if (mode == GameMode.MUSEUM
                 && memberships.existsByAccountIdAndMode_NameAndActiveTrue(accountId, mode.name())) {
             throw new PlatformException(ErrorCode.MUSEUM_MEMBERSHIP_EXISTS);

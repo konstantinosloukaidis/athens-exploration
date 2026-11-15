@@ -12,10 +12,13 @@ import com.athensgame.platform.models.enums.LobbyStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 @Entity
@@ -23,7 +26,11 @@ import jakarta.persistence.Table;
 public class Lobby {
 
     @Id
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "lobbies_id_gen")
+    @SequenceGenerator(
+            name = "lobbies_id_gen", sequenceName = "lobbies_id_seq",
+            schema = "athens", allocationSize = 1)
+    private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "mode_id", nullable = false)
@@ -40,7 +47,7 @@ public class Lobby {
     private int capacity;
 
     @Column(name = "selected_game_id")
-    private UUID selectedGameId;
+    private Long selectedGameId;
 
     @Column(name = "selected_game_version")
     private Integer selectedGameVersion;
@@ -60,8 +67,7 @@ public class Lobby {
     protected Lobby() {
     }
 
-    public Lobby(UUID id, Mode mode, String title, LobbyState status, int capacity) {
-        this.id = id;
+    public Lobby(Mode mode, String title, LobbyState status, int capacity) {
         this.mode = mode;
         this.title = title;
         this.status = status;
@@ -70,15 +76,14 @@ public class Lobby {
     }
 
     public Lobby(
-            UUID id,
             Mode mode,
             String title,
             LobbyState status,
             int capacity,
-            UUID selectedGameId,
+            Long selectedGameId,
             int selectedGameVersion,
             boolean followUpsEnabled) {
-        this(id, mode, title, status, capacity);
+        this(mode, title, status, capacity);
         this.selectedGameId = selectedGameId;
         this.selectedGameVersion = selectedGameVersion;
         this.followUpsEnabled = followUpsEnabled;
@@ -86,7 +91,6 @@ public class Lobby {
 
     public static Lobby forGame(PreparedGame game, LobbyState waiting, boolean followUpsEnabled) {
         return new Lobby(
-                UUID.randomUUID(),
                 game.modeReference(),
                 game.title(),
                 waiting,
@@ -144,7 +148,7 @@ public class Lobby {
         }
     }
 
-    public UUID id() {
+    public Long id() {
         return id;
     }
 
@@ -168,7 +172,7 @@ public class Lobby {
         return capacity;
     }
 
-    public UUID selectedGameId() {
+    public Long selectedGameId() {
         return selectedGameId;
     }
 

@@ -14,7 +14,7 @@ class ApiError extends Error {
 
 function setup({ account = null, status = 'anonymous', auth = {}, client = {} } = {}) {
   const state = { account, status, revision: 0 };
-  const gameSetup = { selectedGameId: 'game-id' };
+  const gameSetup = { selectedGameId: 7 };
   const lobbyMode = { mode: 'museum', refreshVersion: 4 };
   const store = {
     getState: () => ({
@@ -43,7 +43,7 @@ function setup({ account = null, status = 'anonymous', auth = {}, client = {} } 
 
 test('successful sign-in trims email, preserves password, and loads the backend account', async () => {
   const calls = [];
-  const account = { id: 'account-id', email: 'explorer@example.test' };
+  const account = { id: 1, email: 'explorer@example.test' };
   const { signIn, state } = setup({
     status: 'anonymous',
     auth: {
@@ -61,7 +61,7 @@ test('successful sign-in trims email, preserves password, and loads the backend 
 });
 
 test('failed logout preserves the account and lobby state', async () => {
-  const account = { id: 'account-id', email: 'explorer@example.test' };
+  const account = { id: 1, email: 'explorer@example.test' };
   const { signOut, state, gameSetup, lobbyMode } = setup({
     account, status: 'authenticated',
     auth: { logout: async () => { throw new ApiError(500); } },
@@ -69,12 +69,12 @@ test('failed logout preserves the account and lobby state', async () => {
   await assert.rejects(signOut(), (error) => error.status === 500);
   assert.equal(state.account, account);
   assert.equal(state.status, 'authenticated');
-  assert.deepEqual(gameSetup, { selectedGameId: 'game-id' });
+  assert.deepEqual(gameSetup, { selectedGameId: 7 });
   assert.deepEqual(lobbyMode, { mode: 'museum', refreshVersion: 4 });
 });
 
 test('expired logout clears the account and resets game and lobby state', async () => {
-  const account = { id: 'account-id', email: 'explorer@example.test' };
+  const account = { id: 1, email: 'explorer@example.test' };
   const { signOut, state, gameSetup, lobbyMode } = setup({
     account, status: 'authenticated',
     auth: { logout: async () => { throw new ApiError(401); } },
@@ -92,7 +92,7 @@ test('a stale sign-in cannot retrieve or restore an account after logout', async
   const { signIn, signOut, state } = setup({
     auth: {
       login: () => new Promise((resolve) => { resolveLogin = resolve; }),
-      currentAccount: async () => { identityRequests += 1; return { id: 'account-id', email: 'explorer@example.test' }; },
+      currentAccount: async () => { identityRequests += 1; return { id: 1, email: 'explorer@example.test' }; },
       logout: async () => {},
     },
   });
@@ -107,9 +107,9 @@ test('a stale sign-in cannot retrieve or restore an account after logout', async
 
 test('a stale logout cannot clear the account established by a newer sign-in', async () => {
   let resolveLogout;
-  const account = { id: 'new-account', email: 'new@example.test' };
+  const account = { id: 3, email: 'new@example.test' };
   const { signIn, signOut, state } = setup({
-    account: { id: 'old-account', email: 'old@example.test' },
+    account: { id: 2, email: 'old@example.test' },
     status: 'authenticated',
     auth: {
       login: async () => {},
@@ -126,7 +126,7 @@ test('a stale logout cannot clear the account established by a newer sign-in', a
 });
 
 test('missing API configuration rejects sign-in and sign-out without clearing the account', async () => {
-  const account = { id: 'account-id', email: 'explorer@example.test' };
+  const account = { id: 1, email: 'explorer@example.test' };
   const { signIn, signOut, state } = setup({
     account, status: 'authenticated',
     client: () => { throw new Error('Set EXPO_PUBLIC_API_BASE_URL'); },

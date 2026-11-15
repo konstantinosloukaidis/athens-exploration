@@ -1,10 +1,12 @@
 package com.athensgame.platform.entities;
 
-import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 @Entity
@@ -12,7 +14,11 @@ import jakarta.persistence.Table;
 public class Mode {
 
     @Id
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "game_modes_id_gen")
+    @SequenceGenerator(
+            name = "game_modes_id_gen", sequenceName = "game_modes_id_seq",
+            schema = "athens", allocationSize = 1)
+    private Long id;
 
     @Column(name = "name", nullable = false, unique = true, length = 20)
     private String name;
@@ -20,7 +26,7 @@ public class Mode {
     protected Mode() {
     }
 
-    public UUID id() {
+    public Long id() {
         return id;
     }
 

@@ -56,8 +56,8 @@ test('auth preserves form encoding, session cookies and fresh CSRF tokens', asyn
 });
 
 test('domain clients return the backend DTOs and keep personal lobbies scoped by mode', async (t) => {
-  const account = { id: 'account-id', email: 'explorer@example.test' };
-  const lobby = { id: 'lobby-id', title: 'Sample lobby', status: 'waiting', playerCount: 1, capacity: 2, isGameMaster: true };
+  const account = { id: 1, email: 'explorer@example.test' };
+  const lobby = { id: 8, title: 'Sample lobby', status: 'waiting', playerCount: 1, capacity: 2, isGameMaster: true };
   const summary = { ...account, role: 'USER' };
   const { auth, lobbies, admin, calls } = setup(t, [
     Response.json(account),
@@ -75,9 +75,9 @@ test('domain clients return the backend DTOs and keep personal lobbies scoped by
   assert.ok(calls.every((call) => call.options.method === 'GET' && call.options.credentials === 'include'));
 });
 
-test('prepared-game clients use mode-filtered catalog and UUID detail endpoints', async (t) => {
+test('prepared-game clients use mode-filtered catalog and numeric detail endpoints', async (t) => {
   const game = {
-    id: '00000000-0000-4000-8000-000000000001',
+    id: 9007199254740991,
     version: 2,
     mode: 'city',
     title: 'Prepared game',
@@ -104,9 +104,9 @@ test('prepared-game clients use mode-filtered catalog and UUID detail endpoints'
 });
 
 test('lobby creation and joining send backend request fields with fresh CSRF tokens', async (t) => {
-  const game = { id: 'game-id', version: 3, mode: 'city', title: 'Prepared game' };
+  const game = { id: 7, version: 3, mode: 'city', title: 'Prepared game' };
   const lobby = {
-    id: 'lobby-id',
+    id: 8,
     game,
     status: 'waiting',
     capacity: 2,
@@ -145,7 +145,7 @@ test('lobby write failures reject with the backend status instead of empty succe
     csrf('join-csrf'), new Response(null, { status: 400 }),
   ]);
   await assert.rejects(
-    lobbies.create({ gameId: 'game-id', version: 1, followUpsEnabled: true }),
+    lobbies.create({ gameId: 7, version: 1, followUpsEnabled: true }),
     (error) => error instanceof ApiError && error.status === 500,
   );
   await assert.rejects(
@@ -271,7 +271,7 @@ function sessionClientWithState() {
   const originalUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
   process.env.EXPO_PUBLIC_API_BASE_URL = baseUrl;
   const state = {
-    account: { id: 'old-account', email: 'old@example.test' },
+    account: { id: 2, email: 'old@example.test' },
     status: 'authenticated',
     revision: 3,
     setSession(account, status) {
@@ -280,7 +280,7 @@ function sessionClientWithState() {
       this.revision += 1;
     },
   };
-  const gameSetup = { selectedGameId: 'game-id' };
+  const gameSetup = { selectedGameId: 7 };
   const lobbyMode = { mode: 'museum', refreshVersion: 4 };
   try {
     const { getSessionClient } = loadModule(path.join(root, 'src/api/sessionClient.ts'), {
@@ -315,12 +315,12 @@ test('a domain 401 from an older revision preserves the newer account and select
   });
   const { client, state, gameSetup, lobbyMode } = sessionClientWithState();
   const request = client.get('/api/lobbies');
-  const account = { id: 'new-account', email: 'new@example.test' };
+  const account = { id: 42, email: 'new@example.test' };
   state.setSession(account, 'authenticated');
   release();
   await assert.rejects(request);
   assert.equal(state.account, account);
   assert.equal(state.status, 'authenticated');
-  assert.deepEqual(gameSetup, { selectedGameId: 'game-id' });
+  assert.deepEqual(gameSetup, { selectedGameId: 7 });
   assert.deepEqual(lobbyMode, { mode: 'museum', refreshVersion: 4 });
 });

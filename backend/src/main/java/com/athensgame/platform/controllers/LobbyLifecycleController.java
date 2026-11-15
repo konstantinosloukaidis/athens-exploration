@@ -1,6 +1,5 @@
 package com.athensgame.platform.controllers;
 
-import java.util.UUID;
 
 import com.athensgame.platform.models.AccountUserDetails;
 import com.athensgame.platform.models.LobbyLifecycleViews.InvitationDetails;
@@ -40,12 +39,12 @@ public class LobbyLifecycleController {
     }
 
     @GetMapping("/{lobbyId}")
-    LobbyDetails details(@AuthenticationPrincipal AccountUserDetails account, @PathVariable UUID lobbyId) {
+    LobbyDetails details(@AuthenticationPrincipal AccountUserDetails account, @PathVariable Long lobbyId) {
         return lifecycle.details(account.id(), lobbyId);
     }
 
     @GetMapping("/{lobbyId}/invitation")
-    InvitationDetails invitation(@AuthenticationPrincipal AccountUserDetails account, @PathVariable UUID lobbyId) {
+    InvitationDetails invitation(@AuthenticationPrincipal AccountUserDetails account, @PathVariable Long lobbyId) {
         return lifecycle.invitation(account.id(), lobbyId);
     }
 
@@ -58,7 +57,7 @@ public class LobbyLifecycleController {
     @PutMapping("/{lobbyId}/readiness")
     LobbyDetails readiness(
             @AuthenticationPrincipal AccountUserDetails account,
-            @PathVariable UUID lobbyId,
+            @PathVariable Long lobbyId,
             @Valid @RequestBody SetReadiness request) {
         return lifecycle.readiness(account.id(), lobbyId, request);
     }
@@ -66,7 +65,7 @@ public class LobbyLifecycleController {
     @PostMapping("/{lobbyId}/start")
     LobbyDetails start(
             @AuthenticationPrincipal AccountUserDetails account,
-            @PathVariable UUID lobbyId,
+            @PathVariable Long lobbyId,
             @RequestBody(required = false) StartLobby request) {
         return lifecycle.start(account.id(), lobbyId);
     }

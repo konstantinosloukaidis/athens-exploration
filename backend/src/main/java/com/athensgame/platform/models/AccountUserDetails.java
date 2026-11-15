@@ -2,14 +2,13 @@ package com.athensgame.platform.models;
 
 import java.io.Serializable;
 import java.util.List;
-import java.util.UUID;
 
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 // Serialized in HTTP sessions; package/class changes require a session migration.
-public record AccountUserDetails(UUID id, String email, String passwordHash, List<String> roles)
+public record AccountUserDetails(Long id, String email, String passwordHash, List<String> roles)
         implements UserDetails, Serializable {
 
     private static final long serialVersionUID = 1L;

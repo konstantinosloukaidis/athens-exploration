@@ -1,13 +1,15 @@
 package com.athensgame.platform.entities;
 
-import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 @Entity
@@ -15,7 +17,11 @@ import jakarta.persistence.Table;
 public class PreparedAnswerOption {
 
     @Id
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "prepared_answer_options_id_gen")
+    @SequenceGenerator(
+            name = "prepared_answer_options_id_gen", sequenceName = "prepared_answer_options_id_seq",
+            schema = "athens", allocationSize = 1)
+    private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "question_id", nullable = false)
@@ -34,15 +40,14 @@ public class PreparedAnswerOption {
     }
 
     public PreparedAnswerOption(
-            UUID id, PreparedQuestion question, int position, String text, boolean correct) {
-        this.id = id;
+            PreparedQuestion question, int position, String text, boolean correct) {
         this.question = question;
         this.position = position;
         this.text = text;
         this.correct = correct;
     }
 
-    public UUID id() {
+    public Long id() {
         return id;
     }
 

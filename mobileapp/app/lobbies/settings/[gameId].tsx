@@ -13,8 +13,8 @@ export default function GameSettingsRoute() {
   const router = useRouter();
   const { gameId } = useLocalSearchParams();
   const { t } = useTranslation();
-  const id = typeof gameId === 'string' ? gameId : undefined;
-  const validId = !!id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  const id = typeof gameId === 'string' && /^[1-9][0-9]*$/.test(gameId) ? Number(gameId) : undefined;
+  const validId = id !== undefined && Number.isSafeInteger(id);
   const client = useMemo(() => getSessionClient(), []);
   const gamesApi = useMemo(() => new GamesApi(client), [client]);
   const lobbiesApi = useMemo(() => new LobbiesApi(client), [client]);
@@ -27,7 +27,7 @@ export default function GameSettingsRoute() {
   const [retryVersion, setRetryVersion] = useState(0);
 
   useEffect(() => {
-    if (!validId || !id) return;
+    if (!validId || id === undefined) return;
     let active = true;
     setLoading(true);
     setGame(undefined);

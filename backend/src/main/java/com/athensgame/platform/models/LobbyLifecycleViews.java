@@ -2,7 +2,6 @@ package com.athensgame.platform.models;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.UUID;
 
 public final class LobbyLifecycleViews {
 
@@ -10,7 +9,7 @@ public final class LobbyLifecycleViews {
     }
 
     public record LobbyDetails(
-            UUID id,
+            Long id,
             SelectedGame game,
             String status,
             int capacity,
@@ -18,7 +17,7 @@ public final class LobbyLifecycleViews {
             Boolean followUpsEnabled,
             boolean everyoneReady,
             List<Participant> participants,
-            UUID playSessionId,
+            Long playSessionId,
             OffsetDateTime startedAt,
             OffsetDateTime deadline) {
 
@@ -27,12 +26,12 @@ public final class LobbyLifecycleViews {
         }
     }
 
-    public record SelectedGame(UUID id, int version, String mode, String title) {
+    public record SelectedGame(Long id, int version, String mode, String title) {
     }
 
-    public record Participant(UUID accountId, boolean gameMaster, boolean ready, int teamNumber) {
+    public record Participant(Long accountId, boolean gameMaster, boolean ready, int teamNumber) {
     }
 
-    public record InvitationDetails(UUID lobbyId, String invitationToken) {
+    public record InvitationDetails(Long lobbyId, String invitationToken) {
     }
 }

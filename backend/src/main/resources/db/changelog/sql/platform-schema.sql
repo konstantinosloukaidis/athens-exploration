@@ -1,29 +1,37 @@
 CREATE SCHEMA IF NOT EXISTS athens;
 
+CREATE SEQUENCE IF NOT EXISTS athens.accounts_id_seq INCREMENT BY 1;
+
 CREATE TABLE IF NOT EXISTS athens.accounts (
-    id UUID PRIMARY KEY,
+    id BIGINT PRIMARY KEY DEFAULT nextval('athens.accounts_id_seq'),
     email VARCHAR(320) NOT NULL UNIQUE,
     password_hash VARCHAR(60) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE SEQUENCE IF NOT EXISTS athens.roles_id_seq INCREMENT BY 1;
+
 CREATE TABLE IF NOT EXISTS athens.roles (
-    id UUID PRIMARY KEY,
+    id BIGINT PRIMARY KEY DEFAULT nextval('athens.roles_id_seq'),
     name VARCHAR(20) NOT NULL UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS athens.account_role (
-    account_id UUID PRIMARY KEY REFERENCES athens.accounts (id) ON DELETE CASCADE,
-    role_id UUID NOT NULL REFERENCES athens.roles (id) ON DELETE CASCADE
+    account_id BIGINT PRIMARY KEY REFERENCES athens.accounts (id) ON DELETE CASCADE,
+    role_id BIGINT NOT NULL REFERENCES athens.roles (id) ON DELETE CASCADE
 );
 
+CREATE SEQUENCE IF NOT EXISTS athens.game_modes_id_seq INCREMENT BY 1;
+
 CREATE TABLE IF NOT EXISTS athens.game_modes (
-    id UUID PRIMARY KEY,
+    id BIGINT PRIMARY KEY DEFAULT nextval('athens.game_modes_id_seq'),
     name VARCHAR(20) NOT NULL UNIQUE
 );
 
+CREATE SEQUENCE IF NOT EXISTS athens.lobby_statuses_id_seq INCREMENT BY 1;
+
 CREATE TABLE IF NOT EXISTS athens.lobby_statuses (
-    id UUID PRIMARY KEY,
+    id BIGINT PRIMARY KEY DEFAULT nextval('athens.lobby_statuses_id_seq'),
     name VARCHAR(20) NOT NULL UNIQUE
 );
 
@@ -59,21 +67,25 @@ CREATE TABLE IF NOT EXISTS athens.spring_session_attributes (
 CREATE INDEX IF NOT EXISTS spring_session_attributes_ix1
     ON athens.spring_session_attributes (session_primary_id);
 
+CREATE SEQUENCE IF NOT EXISTS athens.lobbies_id_seq INCREMENT BY 1;
+
 CREATE TABLE IF NOT EXISTS athens.lobbies (
-    id UUID PRIMARY KEY,
-    mode_id UUID NOT NULL REFERENCES athens.game_modes (id),
+    id BIGINT PRIMARY KEY DEFAULT nextval('athens.lobbies_id_seq'),
+    mode_id BIGINT NOT NULL REFERENCES athens.game_modes (id),
     title VARCHAR(160) NOT NULL,
-    status_id UUID NOT NULL REFERENCES athens.lobby_statuses (id),
+    status_id BIGINT NOT NULL REFERENCES athens.lobby_statuses (id),
     capacity INTEGER NOT NULL CHECK (capacity > 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT lobbies_id_mode_id_key UNIQUE (id, mode_id)
 );
 
+CREATE SEQUENCE IF NOT EXISTS athens.lobby_memberships_id_seq INCREMENT BY 1;
+
 CREATE TABLE IF NOT EXISTS athens.lobby_memberships (
-    id UUID PRIMARY KEY,
-    lobby_id UUID NOT NULL,
-    account_id UUID NOT NULL REFERENCES athens.accounts (id) ON DELETE CASCADE,
-    mode_id UUID NOT NULL REFERENCES athens.game_modes (id),
+    id BIGINT PRIMARY KEY DEFAULT nextval('athens.lobby_memberships_id_seq'),
+    lobby_id BIGINT NOT NULL,
+    account_id BIGINT NOT NULL REFERENCES athens.accounts (id) ON DELETE CASCADE,
+    mode_id BIGINT NOT NULL REFERENCES athens.game_modes (id),
     active BOOLEAN NOT NULL DEFAULT TRUE,
     is_game_master BOOLEAN NOT NULL DEFAULT FALSE,
     joined_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -83,9 +95,10 @@ CREATE TABLE IF NOT EXISTS athens.lobby_memberships (
     CONSTRAINT lobby_memberships_active_game_master CHECK (NOT is_game_master OR active)
 );
 
+-- mode_id = 2 is MUSEUM: fresh-schema IDs depend on CITY being seeded before MUSEUM.
 CREATE UNIQUE INDEX IF NOT EXISTS lobby_memberships_one_current_museum
     ON athens.lobby_memberships (account_id)
-    WHERE mode_id = '10000000-0000-0000-0000-000000000002'::uuid AND active;
+    WHERE mode_id = 2 AND active;
 CREATE UNIQUE INDEX IF NOT EXISTS lobby_memberships_one_game_master
     ON athens.lobby_memberships (lobby_id)
     WHERE is_game_master;
@@ -93,30 +106,30 @@ CREATE INDEX IF NOT EXISTS lobby_memberships_account_mode_active
     ON athens.lobby_memberships (account_id, mode_id)
     WHERE active;
 
-INSERT INTO athens.accounts (id, email, password_hash)
+INSERT INTO athens.accounts (email, password_hash)
 VALUES
-    ('00000000-0000-0000-0000-000000000101', 'user@athens.test', '$2y$10$fvTqmflj6adTRP/.hGhxJ.72JNM6WRqXnS92nTqlxuYYNzvF6Msta'),
-    ('00000000-0000-0000-0000-000000000102', 'admin@athens.test', '$2y$10$fvTqmflj6adTRP/.hGhxJ.72JNM6WRqXnS92nTqlxuYYNzvF6Msta')
+    ('user@athens.test', '$2y$10$fvTqmflj6adTRP/.hGhxJ.72JNM6WRqXnS92nTqlxuYYNzvF6Msta'),
+    ('admin@athens.test', '$2y$10$fvTqmflj6adTRP/.hGhxJ.72JNM6WRqXnS92nTqlxuYYNzvF6Msta')
 ON CONFLICT (email) DO NOTHING;
 
-INSERT INTO athens.roles (id, name)
+INSERT INTO athens.roles (name)
 VALUES
-    ('00000000-0000-0000-0000-000000000101', 'USER'),
-    ('00000000-0000-0000-0000-000000000102', 'ADMIN')
+    ('USER'),
+    ('ADMIN')
 ON CONFLICT (name) DO NOTHING;
 
-INSERT INTO athens.game_modes (id, name)
+INSERT INTO athens.game_modes (name)
 VALUES
-    ('10000000-0000-0000-0000-000000000001', 'CITY'),
-    ('10000000-0000-0000-0000-000000000002', 'MUSEUM')
+    ('CITY'),
+    ('MUSEUM')
 ON CONFLICT (name) DO NOTHING;
 
-INSERT INTO athens.lobby_statuses (id, name)
+INSERT INTO athens.lobby_statuses (name)
 VALUES
-    ('20000000-0000-0000-0000-000000000001', 'WAITING'),
-    ('20000000-0000-0000-0000-000000000002', 'PLAYING'),
-    ('20000000-0000-0000-0000-000000000003', 'FINISHED'),
-    ('20000000-0000-0000-0000-000000000004', 'CANCELLED')
+    ('WAITING'),
+    ('PLAYING'),
+    ('FINISHED'),
+    ('CANCELLED')
 ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO athens.account_role (account_id, role_id)

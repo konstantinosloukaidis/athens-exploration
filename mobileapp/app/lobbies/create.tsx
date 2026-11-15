@@ -39,8 +39,9 @@ export default function CreateLobbyRoute() {
   }, [api, retryVersion, t]);
 
   useEffect(() => {
-    if (typeof gameId === 'string' && games.some((game) => game.id === gameId)) {
-      selectGame(gameId);
+    const id = typeof gameId === 'string' && /^[1-9][0-9]*$/.test(gameId) ? Number(gameId) : undefined;
+    if (id !== undefined && Number.isSafeInteger(id) && games.some((game) => game.id === id)) {
+      selectGame(id);
     }
   }, [gameId, games, selectGame]);
 
@@ -50,7 +51,7 @@ export default function CreateLobbyRoute() {
       loading={loading}
       error={error}
       onRetry={() => setRetryVersion((version) => version + 1)}
-      onConfigure={(selectedId) => router.push({ pathname: '/lobbies/settings/[gameId]', params: { gameId: selectedId } })}
+      onConfigure={(selectedId) => router.push({ pathname: '/lobbies/settings/[gameId]', params: { gameId: String(selectedId) } })}
       onBack={() => {
         if (router.canGoBack()) router.back();
         else router.replace('/lobbies');

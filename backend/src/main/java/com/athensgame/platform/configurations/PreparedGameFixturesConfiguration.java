@@ -1,7 +1,6 @@
 package com.athensgame.platform.configurations;
 
 import java.util.List;
-import java.util.UUID;
 
 import com.athensgame.platform.entities.Mode;
 import com.athensgame.platform.entities.PreparedAnswerOption;
@@ -34,8 +33,8 @@ public class PreparedGameFixturesConfiguration {
     private static class FixtureRunner implements ApplicationRunner {
 
         private static final Logger log = LoggerFactory.getLogger(FixtureRunner.class);
-        private static final UUID CITY_ID = UUID.fromString("30000000-0000-0000-0000-000000000001");
-        private static final UUID MUSEUM_ID = UUID.fromString("30000000-0000-0000-0000-000000000002");
+        private static final String CITY_TITLE = "The Marble Messenger";
+        private static final String MUSEUM_TITLE = "The Archivist's Cabinet";
 
         private final PreparedGameRepository games;
         private final ModeRepository modes;
@@ -57,12 +56,12 @@ public class PreparedGameFixturesConfiguration {
         }
 
         private void seedCity(Mode mode) {
-            if (games.existsById(CITY_ID)) {
-                log.info("Skipping existing prepared City game {} without changing content", CITY_ID);
+            if (games.existsByTitle(CITY_TITLE)) {
+                log.info("Skipping existing prepared City game {} without changing content", CITY_TITLE);
                 return;
             }
             PreparedGame game = new PreparedGame(
-                    CITY_ID, 1, mode, "The Marble Messenger",
+                    1, mode, CITY_TITLE,
                     "Follow a fictional courier through three clues in ancient Athens.",
                     true, true);
 
@@ -84,16 +83,16 @@ public class PreparedGameFixturesConfiguration {
                     "What points to the meeting place?",
                     "A ship", "The painted ship points the way.");
             games.saveAndFlush(game);
-            log.info("Created complete fictional demo City game {}", CITY_ID);
+            log.info("Created complete fictional demo City game {}", game.id());
         }
 
         private void seedMuseum(Mode mode) {
-            if (games.existsById(MUSEUM_ID)) {
-                log.info("Skipping existing prepared Museum game {} without changing content", MUSEUM_ID);
+            if (games.existsByTitle(MUSEUM_TITLE)) {
+                log.info("Skipping existing prepared Museum game {} without changing content", MUSEUM_TITLE);
                 return;
             }
             PreparedGame game = new PreparedGame(
-                    MUSEUM_ID, 1, mode, "The Archivist's Cabinet",
+                    1, mode, MUSEUM_TITLE,
                     "Solve five fictional questions about objects in a museum collection.",
                     true, true);
             addMuseumQuestion(game, 1, "Which material is named in the cabinet label?", "Clay");
@@ -102,11 +101,11 @@ public class PreparedGameFixturesConfiguration {
             addMuseumQuestion(game, 4, "What is the scroll tied with?", "A red cord");
             addMuseumQuestion(game, 5, "Which animal decorates the fictional cup?", "A dolphin");
             games.saveAndFlush(game);
-            log.info("Created complete fictional demo Museum game {}", MUSEUM_ID);
+            log.info("Created complete fictional demo Museum game {}", game.id());
         }
 
         private static PreparedThread thread(PreparedGame game, int position) {
-            var thread = new PreparedThread(UUID.randomUUID(), game, position);
+            var thread = new PreparedThread(game, position);
             game.addThread(thread);
             return thread;
         }
@@ -114,7 +113,7 @@ public class PreparedGameFixturesConfiguration {
         private static PreparedLocation location(
                 PreparedThread thread, int position, double latitude, double longitude, String clue) {
             var location = new PreparedLocation(
-                    UUID.randomUUID(), thread, position, latitude, longitude, 35, clue, false);
+                    thread, position, latitude, longitude, 35, clue, false);
             thread.addLocation(location);
             return location;
         }
@@ -137,7 +136,7 @@ public class PreparedGameFixturesConfiguration {
                 PreparedGame game, PreparedLocation location, int position,
                 String prompt, String answer, String explanation) {
             var question = new PreparedQuestion(
-                    UUID.randomUUID(), game, location, position, prompt, answer, explanation,
+                    game, location, position, prompt, answer, explanation,
                     "Fictional demo content created for Story 2.2.");
             game.addQuestion(question);
             return question;
@@ -146,9 +145,9 @@ public class PreparedGameFixturesConfiguration {
         private static void addOptions(
                 PreparedQuestion question, String answer, String other, String third) {
             List.of(
-                    new PreparedAnswerOption(UUID.randomUUID(), question, 1, answer, true),
-                    new PreparedAnswerOption(UUID.randomUUID(), question, 2, other, false),
-                    new PreparedAnswerOption(UUID.randomUUID(), question, 3, third, false))
+                    new PreparedAnswerOption(question, 1, answer, true),
+                    new PreparedAnswerOption(question, 2, other, false),
+                    new PreparedAnswerOption(question, 3, third, false))
                     .forEach(question::addAnswerOption);
         }
     }

@@ -28,7 +28,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 abstract class Epic2IntegrationSupport {
 
     private static final Pattern TOKEN = Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"");
-    private static final Pattern ID = Pattern.compile("\"id\"\\s*:\\s*\"([0-9a-fA-F-]{36})\"");
+    private static final Pattern ID = Pattern.compile("\"id\"\\s*:\\s*(\\d+)\\b");
 
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.7")
@@ -43,6 +43,19 @@ abstract class Epic2IntegrationSupport {
             statement.execute("CREATE DATABASE " + database);
         }
         return database;
+    }
+
+    protected long idByTitle(String database, String table, String title) throws Exception {
+        try (var connection = connect(database);
+             var statement = connection.prepareStatement("SELECT id FROM athens." + table + " WHERE title = ?")) {
+            statement.setString(1, title);
+            try (var result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new IllegalStateException("No " + table + " row titled " + title);
+                }
+                return result.getLong(1);
+            }
+        }
     }
 
     protected Connection connect(String database) throws Exception {
@@ -103,12 +116,12 @@ abstract class Epic2IntegrationSupport {
                 HttpResponse.BodyHandlers.ofString());
     }
 
-    protected UUID responseId(HttpResponse<String> response) {
+    protected long responseId(HttpResponse<String> response) {
         var matcher = ID.matcher(response.body());
         if (!matcher.find()) {
             throw new IllegalStateException("Expected an ID in HTTP " + response.statusCode() + " response");
         }
-        return UUID.fromString(matcher.group(1));
+        return Long.parseLong(matcher.group(1));
     }
 
     private static int port(ConfigurableApplicationContext context) {

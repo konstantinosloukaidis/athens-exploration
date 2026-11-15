@@ -2,15 +2,17 @@ package com.athensgame.platform.entities;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 @Entity
@@ -18,7 +20,11 @@ import jakarta.persistence.Table;
 public class Account {
 
     @Id
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "accounts_id_gen")
+    @SequenceGenerator(
+            name = "accounts_id_gen", sequenceName = "accounts_id_seq",
+            schema = "athens", allocationSize = 1)
+    private Long id;
 
     @Column(name = "email", nullable = false, length = 320)
     private String email;
@@ -37,7 +43,7 @@ public class Account {
     protected Account() {
     }
 
-    public UUID id() {
+    public Long id() {
         return id;
     }
 

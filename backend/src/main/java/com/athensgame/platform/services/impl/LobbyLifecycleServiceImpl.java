@@ -1,6 +1,5 @@
 package com.athensgame.platform.services.impl;
 
-import java.util.UUID;
 
 import com.athensgame.platform.entities.Lobby;
 import com.athensgame.platform.exceptions.ErrorCode;
@@ -69,7 +68,7 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     @Override
     @Transactional
-    public LobbyDetails create(UUID accountId, CreateLobby request) {
+    public LobbyDetails create(Long accountId, CreateLobby request) {
         locator.lockAccount(accountId);
         var game = preparedGames.requireAvailable(request.gameId(), request.version());
         if (!game.isComplete()) {
@@ -84,21 +83,21 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public LobbyDetails details(UUID accountId, UUID lobbyId) {
+    public LobbyDetails details(Long accountId, Long lobbyId) {
         return details.toDetails(locator.findForMember(lobbyId, accountId));
     }
 
     @Override
-    public InvitationDetails invitation(UUID accountId, UUID lobbyId) {
+    public InvitationDetails invitation(Long accountId, Long lobbyId) {
         Lobby lobby = locator.findForMember(lobbyId, accountId);
         return new InvitationDetails(lobby.id(), lobby.invitationToken());
     }
 
     @Override
     @Transactional
-    public LobbyDetails join(UUID accountId, JoinLobby request) {
+    public LobbyDetails join(Long accountId, JoinLobby request) {
         String token = request.invitationToken();
-        UUID lobbyId = lobbies.findLobbyIdByInvitationToken(token)
+        Long lobbyId = lobbies.findLobbyIdByInvitationToken(token)
                 .orElseThrow(() -> new PlatformException(ErrorCode.INVITATION_UNAVAILABLE));
         locator.lockAccount(accountId);
         Lobby lobby = locator.lock(lobbyId);
@@ -119,7 +118,7 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     @Override
     @Transactional
-    public LobbyDetails readiness(UUID accountId, UUID lobbyId, SetReadiness request) {
+    public LobbyDetails readiness(Long accountId, Long lobbyId, SetReadiness request) {
         locator.lockAccount(accountId);
         Lobby lobby = locator.lock(lobbyId);
         LobbyMembership member = locator.requireMember(lobby.id(), accountId);
@@ -131,7 +130,7 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     @Override
     @Transactional
-    public LobbyDetails start(UUID accountId, UUID lobbyId) {
+    public LobbyDetails start(Long accountId, Long lobbyId) {
         locator.lockAccount(accountId);
         Lobby lobby = locator.lock(lobbyId);
         locator.requireMember(lobby.id(), accountId).requireGameMaster();

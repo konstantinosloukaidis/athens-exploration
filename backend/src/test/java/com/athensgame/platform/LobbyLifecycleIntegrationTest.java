@@ -6,7 +6,6 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -25,8 +24,8 @@ import static org.awaitility.Awaitility.await;
 @Testcontainers
 class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
 
-    private static final String CITY_GAME = "30000000-0000-0000-0000-000000000001";
-    private static final String MUSEUM_GAME = "30000000-0000-0000-0000-000000000002";
+    private static final String CITY_TITLE = "The Marble Messenger";
+    private static final String MUSEUM_TITLE = "The Archivist's Cabinet";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @Test
@@ -34,15 +33,18 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
         String database = createDatabase();
         try (var context = start(database, "local", "prepared-game-fixtures")) {
             var user = login(context, "user@athens.test");
-            var created = user.post("/api/lobbies", cityRequest());
+            var created = user.post("/api/lobbies", cityRequest(database));
             assertThat(created.statusCode()).isEqualTo(201);
-            UUID lobbyId = responseId(created);
+            long lobbyId = responseId(created);
             assertThat(user.get("/api/lobbies/" + lobbyId).statusCode()).isEqualTo(200);
             var admin = login(context, "admin@athens.test");
             assertThat(admin.get("/api/lobbies/" + lobbyId).statusCode()).isEqualTo(404);
             assertThat(admin.get("/api/lobbies/" + lobbyId + "/invitation").statusCode()).isEqualTo(404);
 
             JsonNode lobby = JSON.readTree(created.body());
+            assertThat(lobby.path("id").isIntegralNumber()).isTrue();
+            assertThat(lobby.path("id").asLong()).isEqualTo(lobbyId);
+            assertThat(lobby.path("participants").get(0).path("accountId").isIntegralNumber()).isTrue();
             assertThat(lobby.path("status").asText()).isEqualTo("waiting");
             assertThat(lobby.path("playerCount").asInt()).isEqualTo(1);
             assertThat(lobby.path("followUpsEnabled").asBoolean()).isTrue();
@@ -50,7 +52,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             assertThat(lobby.path("participants").get(0).path("gameMaster").asBoolean()).isTrue();
             assertThat(lobby.path("participants").get(0).path("ready").asBoolean()).isFalse();
 
-            assertThat(user.post("/api/lobbies", cityRequest()).statusCode()).isEqualTo(201);
+            assertThat(user.post("/api/lobbies", cityRequest(database)).statusCode()).isEqualTo(201);
         }
     }
 
@@ -60,28 +62,30 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
         try (var context = start(database, "local", "prepared-game-fixtures");
              var connection = connect(database)) {
             var user = login(context, "user@athens.test");
+            long cityGame = idByTitle(database, "prepared_games", CITY_TITLE);
+            long museumGame = idByTitle(database, "prepared_games", MUSEUM_TITLE);
             assertThat(user.post("/api/lobbies", """
-                    {"gameId":"%s","version":1,"accountId":"00000000-0000-0000-0000-000000000102"}
-                    """.formatted(CITY_GAME)).statusCode()).isEqualTo(400);
+                    {"gameId":%d,"version":1,"accountId":2}
+                    """.formatted(cityGame)).statusCode()).isEqualTo(400);
             assertThat(user.post("/api/lobbies", """
-                    {"gameId":"%s","version":1,"followUpsEnabled":true}
-                    """.formatted(MUSEUM_GAME)).statusCode()).isEqualTo(400);
+                    {"gameId":%d,"version":1,"followUpsEnabled":true}
+                    """.formatted(museumGame)).statusCode()).isEqualTo(400);
             assertThat(user.post("/api/lobbies", """
-                    {"gameId":"%s","version":1,"capacity":8}
-                    """.formatted(CITY_GAME)).statusCode()).isEqualTo(400);
+                    {"gameId":%d,"version":1,"capacity":8}
+                    """.formatted(cityGame)).statusCode()).isEqualTo(400);
             assertThat(user.post("/api/lobbies", """
-                    {"gameId":"%s","version":1.5}
-                    """.formatted(CITY_GAME)).statusCode()).isEqualTo(400);
+                    {"gameId":%d,"version":1.5}
+                    """.formatted(cityGame)).statusCode()).isEqualTo(400);
             assertThat(user.post("/api/lobbies", """
-                    {"gameId":"%s","version":1}
-                    """.formatted(UUID.randomUUID())).statusCode()).isEqualTo(404);
+                    {"gameId":%d,"version":1}
+                    """.formatted(Long.MAX_VALUE)).statusCode()).isEqualTo(404);
             assertThat(count(connection, "SELECT count(*) FROM athens.lobbies")).isZero();
             assertThat(user.post("/api/lobbies", """
-                    {"gameId":"%s","version":1}
-                    """.formatted(MUSEUM_GAME)).statusCode()).isEqualTo(201);
+                    {"gameId":%d,"version":1}
+                    """.formatted(museumGame)).statusCode()).isEqualTo(201);
             assertThat(user.post("/api/lobbies", """
-                    {"gameId":"%s","version":1}
-                    """.formatted(MUSEUM_GAME)).statusCode()).isEqualTo(409);
+                    {"gameId":%d,"version":1}
+                    """.formatted(museumGame)).statusCode()).isEqualTo(409);
             assertThat(count(connection, "SELECT count(*) FROM athens.lobbies")).isEqualTo(1);
         }
     }
@@ -92,11 +96,14 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
         try (var context = start(database, "local", "prepared-game-fixtures");
              var connection = connect(database)) {
             var gm = login(context, "user@athens.test");
-            var create = gm.post("/api/lobbies", cityRequest());
-            UUID lobbyId = responseId(create);
+            var create = gm.post("/api/lobbies", cityRequest(database));
+            long lobbyId = responseId(create);
             JsonNode invitation = JSON.readTree(gm.get("/api/lobbies/" + lobbyId + "/invitation").body());
             String token = invitation.path("invitationToken").asText();
             assertThat(token).isNotBlank();
+            assertThat(invitation.path("invitationToken").isTextual()).isTrue();
+            assertThat(invitation.path("lobbyId").isIntegralNumber()).isTrue();
+            assertThat(java.util.UUID.fromString(token)).isNotNull();
 
             var player = login(context, "admin@athens.test");
             assertThat(player.post("/api/lobbies/join", "{\"invitationToken\":\"invalid\"}").statusCode())
@@ -111,7 +118,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                     UPDATE athens.lobby_memberships SET active = FALSE
                     WHERE lobby_id = ? AND account_id = (SELECT id FROM athens.accounts WHERE email = ?)
                     """)) {
-                inactive.setObject(1, lobbyId);
+                inactive.setLong(1, lobbyId);
                 inactive.setString(2, "admin@athens.test");
                 assertThat(inactive.executeUpdate()).isEqualTo(1);
             }
@@ -121,7 +128,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                     UPDATE athens.lobby_memberships SET active = TRUE
                     WHERE lobby_id = ? AND account_id = (SELECT id FROM athens.accounts WHERE email = ?)
                     """)) {
-                reactivateForTest.setObject(1, lobbyId);
+                reactivateForTest.setLong(1, lobbyId);
                 reactivateForTest.setString(2, "admin@athens.test");
                 assertThat(reactivateForTest.executeUpdate()).isEqualTo(1);
             }
@@ -144,6 +151,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             assertThat(started.statusCode()).isEqualTo(200);
             JsonNode first = JSON.readTree(started.body());
             assertThat(first.path("status").asText()).isEqualTo("playing");
+            assertThat(first.path("playSessionId").isIntegralNumber()).isTrue();
             assertThat(started.body()).doesNotContain("answer").doesNotContain("coordinate");
             assertThat(player.post("/api/lobbies/join", "{\"invitationToken\":\"" + token + "\"}")
                     .statusCode()).isEqualTo(200);
@@ -160,17 +168,18 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             assertThat(OffsetDateTime.parse(first.path("startedAt").asText())).isEqualTo(session.startedAt());
             assertThat(OffsetDateTime.parse(first.path("deadline").asText())).isEqualTo(session.deadline());
 
+            long cityGame = idByTitle(database, "prepared_games", CITY_TITLE);
             try (var update = connection.prepareStatement("""
                     UPDATE athens.prepared_games SET available = FALSE, title = 'Changed after start'
                     WHERE id = ?
                     """)) {
-                update.setObject(1, UUID.fromString(CITY_GAME));
+                update.setLong(1, cityGame);
                 assertThat(update.executeUpdate()).isEqualTo(1);
             }
             try (var update = connection.prepareStatement("""
                     UPDATE athens.prepared_questions SET answer = 'Changed after start' WHERE game_id = ?
                     """)) {
-                update.setObject(1, UUID.fromString(CITY_GAME));
+                update.setLong(1, cityGame);
                 assertThat(update.executeUpdate()).isEqualTo(3);
             }
             var repeated = gm.post("/api/lobbies/" + lobbyId + "/start", "{}");
@@ -207,12 +216,12 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             var user = login(context, "user@athens.test");
             var admin = login(context, "admin@athens.test");
             var results = race(
-                    () -> user.post("/api/lobbies", museumRequest()),
-                    () -> user.post("/api/lobbies", museumRequest()));
+                    () -> user.post("/api/lobbies", museumRequest(database)),
+                    () -> user.post("/api/lobbies", museumRequest(database)));
             assertThat(results.stream().map(HttpResponse::statusCode).sorted().toList()).containsExactly(201, 409);
 
             var created = results.stream().filter(response -> response.statusCode() == 201).findFirst().orElseThrow();
-            UUID lobbyId = responseId(created);
+            long lobbyId = responseId(created);
             JsonNode body = JSON.readTree(created.body());
             assertThat(body.path("followUpsEnabled").asBoolean()).isFalse();
             assertThat(body.path("participants").get(0).path("ready").asBoolean()).isTrue();
@@ -244,7 +253,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             var gm = login(context, "user@athens.test");
             var first = login(context, "admin@athens.test");
             var second = login(context, "third@athens.test", "third-password");
-            UUID lobbyId = responseId(gm.post("/api/lobbies", cityRequest()));
+            long lobbyId = responseId(gm.post("/api/lobbies", cityRequest(database)));
             String invitation = JSON.readTree(gm.get("/api/lobbies/" + lobbyId + "/invitation").body())
                     .path("invitationToken").asText();
             var joins = race(
@@ -267,7 +276,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
              var connection = connect(database)) {
             var gm = login(context, "user@athens.test");
             var admin = login(context, "admin@athens.test");
-            UUID lobbyId = responseId(gm.post("/api/lobbies", cityRequest()));
+            long lobbyId = responseId(gm.post("/api/lobbies", cityRequest(database)));
             String invitation = JSON.readTree(gm.get("/api/lobbies/" + lobbyId + "/invitation").body())
                     .path("invitationToken").asText();
             assertThat(admin.post("/api/lobbies/join", "{\"invitationToken\":\"" + invitation + "\"}")
@@ -314,7 +323,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
              var blocker = connect(database)) {
             var gm = login(context, "user@athens.test");
             var admin = login(context, "admin@athens.test");
-            UUID lobbyId = responseId(gm.post("/api/lobbies", cityRequest()));
+            long lobbyId = responseId(gm.post("/api/lobbies", cityRequest(database)));
             String invitation = JSON.readTree(gm.get("/api/lobbies/" + lobbyId + "/invitation").body())
                     .path("invitationToken").asText();
             assertThat(admin.post("/api/lobbies/join", "{\"invitationToken\":\"" + invitation + "\"}")
@@ -361,7 +370,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
         try (var context = start(database, "local", "prepared-game-fixtures")) {
             var gm = login(context, "user@athens.test");
             var admin = login(context, "admin@athens.test");
-            UUID lobbyId = responseId(gm.post("/api/lobbies", cityRequest()));
+            long lobbyId = responseId(gm.post("/api/lobbies", cityRequest(database)));
             String invitation = JSON.readTree(gm.get("/api/lobbies/" + lobbyId + "/invitation").body())
                     .path("invitationToken").asText();
             assertThat(admin.post("/api/lobbies/join", "{\"invitationToken\":\"" + invitation + "\"}")
@@ -398,12 +407,12 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
         }
     }
 
-    private static String cityRequest() {
-        return "{\"gameId\":\"" + CITY_GAME + "\",\"version\":1}";
+    private String cityRequest(String database) throws Exception {
+        return "{\"gameId\":" + idByTitle(database, "prepared_games", CITY_TITLE) + ",\"version\":1}";
     }
 
-    private static String museumRequest() {
-        return "{\"gameId\":\"" + MUSEUM_GAME + "\",\"version\":1}";
+    private String museumRequest(String database) throws Exception {
+        return "{\"gameId\":" + idByTitle(database, "prepared_games", MUSEUM_TITLE) + ",\"version\":1}";
     }
 
     private static long count(Connection connection, String sql) throws Exception {
@@ -413,11 +422,11 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
         }
     }
 
-    private static SessionRow session(Connection connection, UUID lobbyId) throws Exception {
+    private static SessionRow session(Connection connection, long lobbyId) throws Exception {
         try (var statement = connection.prepareStatement("""
                 SELECT snapshot::text, started_at, deadline FROM athens.play_sessions WHERE lobby_id = ?
                 """)) {
-            statement.setObject(1, lobbyId);
+            statement.setLong(1, lobbyId);
             try (var result = statement.executeQuery()) {
                 assertThat(result.next()).isTrue();
                 return new SessionRow(
@@ -428,10 +437,10 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
         }
     }
 
-    private static long sessionCount(Connection connection, UUID lobbyId) throws Exception {
+    private static long sessionCount(Connection connection, long lobbyId) throws Exception {
         try (var statement = connection.prepareStatement(
                 "SELECT count(*) FROM athens.play_sessions WHERE lobby_id = ?")) {
-            statement.setObject(1, lobbyId);
+            statement.setLong(1, lobbyId);
             try (var result = statement.executeQuery()) {
                 result.next();
                 return result.getLong(1);
@@ -480,18 +489,20 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
         String hash = context.getBean(PasswordEncoder.class).encode(password);
         try (var connection = connect(database);
              var statement = connection.prepareStatement("""
-                     INSERT INTO athens.accounts (id, email, password_hash) VALUES (?, ?, ?)
+                     INSERT INTO athens.accounts (email, password_hash) VALUES (?, ?) RETURNING id
                      """)) {
-            UUID accountId = UUID.randomUUID();
-            statement.setObject(1, accountId);
-            statement.setString(2, email);
-            statement.setString(3, hash);
-            statement.executeUpdate();
+            statement.setString(1, email);
+            statement.setString(2, hash);
+            long accountId;
+            try (var inserted = statement.executeQuery()) {
+                assertThat(inserted.next()).isTrue();
+                accountId = inserted.getLong(1);
+            }
             try (var role = connection.prepareStatement("""
                     INSERT INTO athens.account_role (account_id, role_id)
                     SELECT ?, id FROM athens.roles WHERE name = 'USER'
                     """)) {
-                role.setObject(1, accountId);
+                role.setLong(1, accountId);
                 role.executeUpdate();
             }
         }

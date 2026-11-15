@@ -1,12 +1,11 @@
 package com.athensgame.platform.models;
 
 import java.util.List;
-import java.util.UUID;
 
 import com.athensgame.platform.models.enums.GameMode;
 
 public record PreparedGameSnapshot(
-        UUID gameId,
+        Long gameId,
         int version,
         GameMode mode,
         String title,
@@ -45,7 +44,7 @@ public record PreparedGameSnapshot(
     }
 
     public record LocationContent(
-            UUID id,
+            Long id,
             int position,
             double latitude,
             double longitude,
@@ -55,9 +54,9 @@ public record PreparedGameSnapshot(
     }
 
     public record QuestionContent(
-            UUID id,
+            Long id,
             int position,
-            UUID locationId,
+            Long locationId,
             String prompt,
             String answer,
             String explanation,
