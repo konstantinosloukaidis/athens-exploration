@@ -1,15 +1,17 @@
 package com.athensgame.platform.entities;
 
 import java.time.OffsetDateTime;
-import java.util.UUID;
 
 import com.athensgame.platform.models.PlaySessionSnapshot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -19,7 +21,11 @@ import org.hibernate.type.SqlTypes;
 public class PlaySession {
 
     @Id
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "play_sessions_id_gen")
+    @SequenceGenerator(
+            name = "play_sessions_id_gen", sequenceName = "play_sessions_id_seq",
+            schema = "athens", allocationSize = 1)
+    private Long id;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "lobby_id", nullable = false, unique = true)
@@ -39,15 +45,14 @@ public class PlaySession {
     }
 
     public PlaySession(
-            UUID id, Lobby lobby, PlaySessionSnapshot snapshot, OffsetDateTime startedAt, OffsetDateTime deadline) {
-        this.id = id;
+            Lobby lobby, PlaySessionSnapshot snapshot, OffsetDateTime startedAt, OffsetDateTime deadline) {
         this.lobby = lobby;
         this.snapshot = snapshot;
         this.startedAt = startedAt;
         this.deadline = deadline;
     }
 
-    public UUID id() {
+    public Long id() {
         return id;
     }
 

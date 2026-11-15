@@ -1,7 +1,6 @@
 package com.athensgame.platform.controllers;
 
 import java.util.List;
-import java.util.UUID;
 
 import com.athensgame.platform.models.PreparedGameDetails;
 import com.athensgame.platform.models.PreparedGameSummary;
@@ -29,7 +28,7 @@ public class PreparedGamesController {
     }
 
     @GetMapping("/{id}")
-    PreparedGameDetails gameDetails(@PathVariable UUID id) {
+    PreparedGameDetails gameDetails(@PathVariable Long id) {
         return games.findAvailable(id);
     }
 }

@@ -1,7 +1,6 @@
 package com.athensgame.platform.services.impl;
 
 import java.util.List;
-import java.util.UUID;
 
 import com.athensgame.platform.entities.PreparedGame;
 import com.athensgame.platform.entities.PreparedQuestion;
@@ -44,7 +43,7 @@ public class PreparedGameServiceImpl implements PreparedGameService {
     }
 
     @Override
-    public PreparedGameDetails findAvailable(UUID gameId) {
+    public PreparedGameDetails findAvailable(Long gameId) {
         PreparedGame game = games.findWithContentById(gameId)
                 .filter(this::selectable)
                 .orElseThrow(() -> unavailable());
@@ -52,7 +51,7 @@ public class PreparedGameServiceImpl implements PreparedGameService {
     }
 
     @Override
-    public PreparedGame requireAvailable(UUID gameId, int version) {
+    public PreparedGame requireAvailable(Long gameId, int version) {
         PreparedGame game = games.findWithContentById(gameId)
                 .orElseThrow(PreparedGameServiceImpl::unavailable);
         if (game.version() != version || !selectable(game)) {
@@ -62,7 +61,7 @@ public class PreparedGameServiceImpl implements PreparedGameService {
     }
 
     @Override
-    public PreparedGameSnapshot freezeAvailable(UUID gameId, int version) {
+    public PreparedGameSnapshot freezeAvailable(Long gameId, int version) {
         PreparedGame game = requireAvailable(gameId, version);
         var threads = game.threads().stream()
                 .map(thread -> new PreparedGameSnapshot.ThreadContent(

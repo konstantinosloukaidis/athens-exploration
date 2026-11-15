@@ -1,6 +1,5 @@
 package com.athensgame.platform.models;
 
-import java.util.UUID;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -13,7 +12,7 @@ public final class LobbyLifecycleRequests {
     }
 
     public record CreateLobby(
-            @NotNull UUID gameId, @NotNull @Positive Integer version, Boolean followUpsEnabled) {
+            @NotNull Long gameId, @NotNull @Positive Integer version, Boolean followUpsEnabled) {
     }
 
     public record JoinLobby(@NotBlank @Size(max = 36) String invitationToken) {

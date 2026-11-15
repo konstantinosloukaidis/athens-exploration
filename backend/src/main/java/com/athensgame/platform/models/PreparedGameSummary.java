@@ -1,9 +1,8 @@
 package com.athensgame.platform.models;
 
-import java.util.UUID;
 
 public record PreparedGameSummary(
-        UUID id,
+        Long id,
         int version,
         String mode,
         String title,

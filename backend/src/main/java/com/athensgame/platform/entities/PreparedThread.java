@@ -2,17 +2,19 @@ package com.athensgame.platform.entities;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 @Entity
@@ -20,7 +22,11 @@ import jakarta.persistence.Table;
 public class PreparedThread {
 
     @Id
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "prepared_threads_id_gen")
+    @SequenceGenerator(
+            name = "prepared_threads_id_gen", sequenceName = "prepared_threads_id_seq",
+            schema = "athens", allocationSize = 1)
+    private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "game_id", nullable = false)
@@ -36,8 +42,7 @@ public class PreparedThread {
     protected PreparedThread() {
     }
 
-    public PreparedThread(UUID id, PreparedGame game, int position) {
-        this.id = id;
+    public PreparedThread(PreparedGame game, int position) {
         this.game = game;
         this.position = position;
     }
@@ -46,7 +51,7 @@ public class PreparedThread {
         locations.add(location);
     }
 
-    public UUID id() {
+    public Long id() {
         return id;
     }
 

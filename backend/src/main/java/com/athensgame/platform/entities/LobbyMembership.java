@@ -1,7 +1,6 @@
 package com.athensgame.platform.entities;
 
 import java.time.OffsetDateTime;
-import java.util.UUID;
 
 import com.athensgame.platform.exceptions.ErrorCode;
 import com.athensgame.platform.exceptions.PlatformException;
@@ -10,9 +9,12 @@ import com.athensgame.platform.models.enums.GameMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 @Entity
@@ -20,14 +22,18 @@ import jakarta.persistence.Table;
 public class LobbyMembership {
 
     @Id
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "lobby_memberships_id_gen")
+    @SequenceGenerator(
+            name = "lobby_memberships_id_gen", sequenceName = "lobby_memberships_id_seq",
+            schema = "athens", allocationSize = 1)
+    private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "lobby_id", nullable = false)
     private Lobby lobby;
 
     @Column(name = "account_id", nullable = false)
-    private UUID accountId;
+    private Long accountId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "mode_id", nullable = false)
@@ -51,8 +57,7 @@ public class LobbyMembership {
     protected LobbyMembership() {
     }
 
-    public LobbyMembership(UUID id, Lobby lobby, UUID accountId, boolean active, boolean gameMaster) {
-        this.id = id;
+    public LobbyMembership(Lobby lobby, Long accountId, boolean active, boolean gameMaster) {
         this.lobby = lobby;
         this.accountId = accountId;
         this.mode = lobby.modeReference();
@@ -63,19 +68,19 @@ public class LobbyMembership {
     }
 
     public LobbyMembership(
-            UUID id, Lobby lobby, UUID accountId, boolean active, boolean gameMaster, boolean ready, int teamNumber) {
-        this(id, lobby, accountId, active, gameMaster);
+            Lobby lobby, Long accountId, boolean active, boolean gameMaster, boolean ready, int teamNumber) {
+        this(lobby, accountId, active, gameMaster);
         this.ready = ready;
         this.teamNumber = teamNumber;
     }
 
-    public static LobbyMembership host(Lobby lobby, UUID accountId) {
+    public static LobbyMembership host(Lobby lobby, Long accountId) {
         return new LobbyMembership(
-                UUID.randomUUID(), lobby, accountId, true, true, lobby.isMuseum(), LobbyRules.FIRST_TEAM);
+                lobby, accountId, true, true, lobby.isMuseum(), LobbyRules.FIRST_TEAM);
     }
 
-    public static LobbyMembership joiner(Lobby lobby, UUID accountId, int teamNumber) {
-        return new LobbyMembership(UUID.randomUUID(), lobby, accountId, true, false, lobby.isMuseum(), teamNumber);
+    public static LobbyMembership joiner(Lobby lobby, Long accountId, int teamNumber) {
+        return new LobbyMembership(lobby, accountId, true, false, lobby.isMuseum(), teamNumber);
     }
 
     public void requireActive() {
@@ -90,7 +95,7 @@ public class LobbyMembership {
         }
     }
 
-    public UUID id() {
+    public Long id() {
         return id;
     }
 
@@ -98,7 +103,7 @@ public class LobbyMembership {
         return lobby;
     }
 
-    public UUID accountId() {
+    public Long accountId() {
         return accountId;
     }
 

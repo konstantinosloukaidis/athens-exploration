@@ -1,6 +1,5 @@
 package com.athensgame.platform.models;
 
-import java.util.UUID;
 
-public record AccountSummary(UUID id, String email, String role) {
+public record AccountSummary(Long id, String email, String role) {
 }

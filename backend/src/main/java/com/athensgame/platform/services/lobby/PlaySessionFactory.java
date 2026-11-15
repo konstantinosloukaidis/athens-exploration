@@ -4,7 +4,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.UUID;
 
 import com.athensgame.platform.entities.Lobby;
 import com.athensgame.platform.entities.LobbyMembership;
@@ -26,7 +25,7 @@ public class PlaySessionFactory {
     public PlaySession create(Lobby lobby, List<LobbyMembership> players) {
         OffsetDateTime startedAt = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
         OffsetDateTime deadline = startedAt.plusMinutes(LobbyRules.SESSION_MINUTES);
-        return new PlaySession(UUID.randomUUID(), lobby, snapshot(lobby, players), startedAt, deadline);
+        return new PlaySession(lobby, snapshot(lobby, players), startedAt, deadline);
     }
 
     private PlaySessionSnapshot snapshot(Lobby lobby, List<LobbyMembership> players) {
