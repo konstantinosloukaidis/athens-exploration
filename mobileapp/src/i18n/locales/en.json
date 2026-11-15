@@ -102,6 +102,27 @@
     "protocolTitle": "Direct-Invite Protocol",
     "protocolBody": "Public lobby discovery is unavailable. Join only with an invitation token from a lobby member."
   },
+  "lobbyRoom": {
+    "title": "Expedition Lobby",
+    "loading": "Loading expedition...",
+    "game": "Selected game",
+    "version": "Version {{version}}",
+    "participants": "Explorers",
+    "you": "You",
+    "gameMaster": "Game Master",
+    "explorer": "Explorer {{number}}",
+    "ready": "Ready",
+    "notReady": "Not ready",
+    "markReady": "I'm ready",
+    "markNotReady": "I'm not ready",
+    "start": "Start expedition",
+    "waitingForReady": "All explorers must be ready before starting.",
+    "started": "Expedition started",
+    "session": "Session #{{id}}",
+    "unconfigured": "This lobby has no selected prepared game.",
+    "versionUnavailable": "The selected game version is unavailable.",
+    "status": "Status"
+  },
   "lobbies": {
     "title": "My Expeditions",
     "subtitle": "Athens Cooperative Quests",
