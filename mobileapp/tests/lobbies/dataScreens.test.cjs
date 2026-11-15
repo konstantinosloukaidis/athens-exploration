@@ -24,7 +24,7 @@ function screen(filename, extra = {}) {
 test('lobby list renders backend summaries and distinguishes loading, empty, and error states', () => {
   const PersonalLobbiesScreen = screen('src/features/lobbies/PersonalLobbiesScreen.tsx');
   const lobby = {
-    id: '00000000-0000-4000-8000-000000000001',
+    id: 42,
     title: 'Backend lobby',
     status: 'waiting',
     playerCount: 1,

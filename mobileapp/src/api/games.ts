@@ -10,7 +10,7 @@ export class GamesApi {
     return this.client.get<PreparedGame[]>(`/api/games?${query}`);
   }
 
-  details(id: string): Promise<PreparedGame> {
-    return this.client.get<PreparedGame>(`/api/games/${encodeURIComponent(id)}`);
+  details(id: number): Promise<PreparedGame> {
+    return this.client.get<PreparedGame>(`/api/games/${id}`);
   }
 }

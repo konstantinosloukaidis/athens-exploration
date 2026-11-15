@@ -1,7 +1,7 @@
 export type LobbyMode = 'city' | 'museum';
 
 export type LobbySummary = {
-  id: string;
+  id: number;
   title: string;
   status: 'waiting' | 'inRoute';
   playerCount: number;
@@ -10,9 +10,9 @@ export type LobbySummary = {
 };
 
 export type LobbyDetails = {
-  id: string;
+  id: number;
   game: {
-    id: string;
+    id: number;
     version: number;
     mode: LobbyMode;
     title: string;
@@ -23,12 +23,12 @@ export type LobbyDetails = {
   followUpsEnabled: boolean | null;
   everyoneReady: boolean;
   participants: {
-    accountId: string;
+    accountId: number;
     gameMaster: boolean;
     ready: boolean;
     teamNumber: number;
   }[];
-  playSessionId: string | null;
+  playSessionId: number | null;
   startedAt: string | null;
   deadline: string | null;
 };

@@ -1,4 +1,4 @@
-export type GameId = string;
+export type GameId = number;
 
 export type PreparedCitySettings = {
   durationMinutes: number;

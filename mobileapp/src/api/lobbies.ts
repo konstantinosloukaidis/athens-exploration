@@ -2,7 +2,7 @@ import type { HttpClient } from './client';
 import type { LobbyDetails, LobbyMode, LobbySummary } from '../models/lobby';
 
 export type CreateLobbyRequest = {
-  gameId: string;
+  gameId: number;
   version: number;
   followUpsEnabled: boolean;
 };
