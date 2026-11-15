@@ -48,6 +48,7 @@ export default function PersonalLobbiesRoute() {
       onRetry={() => setRetryVersion((version) => version + 1)}
       onCreateLobby={mode === 'city' ? () => router.push('/lobbies/create') : undefined}
       onJoinLobby={() => router.push('/lobbies/join')}
+      onPreviewExpedition={() => router.push('/preview/lobby')}
       onSelectMode={setMode}
     />
   );

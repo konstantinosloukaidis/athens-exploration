@@ -121,6 +121,79 @@
     "gameMaster": "Game Master",
     "invitedExplorer": "Invited Explorer",
     "enter": "Enter Lobby",
-    "playerCount": "{{count}}/{{capacity}}"
+    "playerCount": "{{count}}/{{capacity}}",
+    "previewCity": "Preview City expedition",
+    "previewDescription": "Open a local sample journey. This will not create or join a real lobby."
+  },
+  "expeditionPreview": {
+    "common": {
+      "previewLabel": "Local preview",
+      "simulationNotice": "Preview controls simulate this journey locally. No lobby or location service is contacted.",
+      "back": "Back",
+      "step": "Step {{current}} of {{total}}"
+    },
+    "lobby": {
+      "title": "Expedition party",
+      "description": "Get both explorers ready before the Game Master starts.",
+      "you": "You",
+      "gameMaster": "Game Master",
+      "partner": "Explorer 2",
+      "ready": "Ready",
+      "waiting": "Not ready",
+      "readyAction": "I'm ready",
+      "unreadyAction": "I'm not ready",
+      "simulatePartner": "Simulate partner ready",
+      "start": "Start exploration",
+      "waitingForReady": "Both explorers must be ready before starting."
+    },
+    "threads": {
+      "title": "Choose a thread",
+      "description": "Select one thread to continue. Progress is kept when you switch.",
+      "active": "Active",
+      "available": "Available",
+      "complete": "Complete",
+      "activate": "Activate thread",
+      "continue": "Investigate active thread",
+      "limit": "Only one thread can be active at a time.",
+      "progress": "{{completed}} of {{total}} locations"
+    },
+    "clue": {
+      "title": "Investigate the clue",
+      "question": "Question {{current}} of {{total}}",
+      "arrivalPending": "Arrival has not been verified.",
+      "arrivalSimulated": "Arrival verified in this local preview.",
+      "simulateArrival": "Simulate arrival",
+      "continue": "Continue"
+    },
+    "followUps": {
+      "title": "Optional follow-up",
+      "description": "Answer for more context, or skip and keep exploring. No points are awarded.",
+      "choose": "Choose an answer",
+      "correct": "Correct — nice discovery.",
+      "incorrect": "Not quite. The correct answer is highlighted.",
+      "continue": "Continue exploring",
+      "skip": "Skip this question"
+    },
+    "finish": {
+      "title": "All locations completed",
+      "description": "You completed all three City locations. You can revisit unlocked follow-ups or finish the preview.",
+      "progress": "{{completed}} of {{total}} locations complete",
+      "followUps": "Review unlocked follow-ups",
+      "finish": "Finish preview"
+    },
+    "content": {
+      "threadA": "Theatre and hill",
+      "threadB": "Civic life",
+      "locationA1": "Theatre of Dionysus",
+      "locationA2": "The Acropolis",
+      "locationB1": "The Ancient Agora",
+      "clueA1": "Find the stone seats where Athenian audiences once watched plays unfold.",
+      "clueA2": "Seek the hill crowned by the temple dedicated to Athena.",
+      "clueB1": "Look for the civic square that once anchored public life.",
+      "followUpQuestion": "Which playwright wrote the tragedy Antigone?",
+      "optionSophocles": "Sophocles",
+      "optionHomer": "Homer",
+      "optionHerodotus": "Herodotus"
+    }
   }
 }

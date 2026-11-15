@@ -53,6 +53,32 @@ test('lobby list renders backend summaries and distinguishes loading, empty, and
   assert.ok(!failed.some((element) => element.type.name === 'EmptyState'));
 });
 
+test('local City preview entry stays separate from personal lobby data', () => {
+  const PersonalLobbiesScreen = screen('src/features/lobbies/PersonalLobbiesScreen.tsx');
+  const onPreviewExpedition = [];
+  const city = elements(PersonalLobbiesScreen({
+    mode: 'city',
+    lobbies: [],
+    loading: false,
+    onSelectMode() {},
+    onPreviewExpedition: () => onPreviewExpedition.push(true),
+  }));
+  const preview = city.find((element) => element.type.name === 'Button' && element.props.label === 'lobbies.previewCity');
+  assert.ok(preview);
+  preview.props.onPress();
+  assert.deepEqual(onPreviewExpedition, [true]);
+  assert.ok(city.some((element) => element.type.name === 'EmptyState'));
+
+  const museum = elements(PersonalLobbiesScreen({
+    mode: 'museum',
+    lobbies: [],
+    loading: false,
+    onSelectMode() {},
+    onPreviewExpedition() {},
+  }));
+  assert.ok(!museum.some((element) => element.type.name === 'Button' && element.props.label === 'lobbies.previewCity'));
+});
+
 test('join form submits a trimmed invitation token and shows actual request errors', () => {
   let token = '';
   const JoinLobbyScreen = screen('src/features/lobbies/JoinLobbyScreen.tsx', {

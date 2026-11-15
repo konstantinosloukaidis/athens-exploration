@@ -15,6 +15,8 @@ export const lobbyStyles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: theme.spacing.sm },
   action: { flex: 1, minHeight: 50 },
+  previewAction: { gap: theme.spacing.xs },
+  previewDescription: { fontSize: 12 },
   lobbies: { gap: theme.spacing.md },
   cardHeading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: theme.spacing.sm },
   cardTitle: { flex: 1, fontSize: 17 },
