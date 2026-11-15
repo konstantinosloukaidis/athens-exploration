@@ -88,7 +88,7 @@ public class SecurityConfiguration {
     CorsConfigurationSource corsConfigurationSource(AuthProperties properties) {
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(properties.allowedOriginList());
-        cors.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
         cors.setAllowedHeaders(List.of("*"));
         cors.setAllowCredentials(true);
         var source = new UrlBasedCorsConfigurationSource();

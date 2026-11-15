@@ -37,7 +37,7 @@ export default function GameSettingsRoute() {
     }).catch((requestError: unknown) => {
       if (!active) return;
       setError(requestError instanceof ApiError
-        ? t('api.requestFailed', { status: requestError.status })
+        ? requestError.detail || t('api.requestFailed', { status: requestError.status })
         : t('api.networkFailed'));
     }).finally(() => {
       if (active) setLoading(false);
@@ -71,7 +71,7 @@ export default function GameSettingsRoute() {
           router.replace('/lobbies');
         } catch (requestError) {
           setError(requestError instanceof ApiError
-            ? t('api.requestFailed', { status: requestError.status })
+            ? requestError.detail || t('api.requestFailed', { status: requestError.status })
             : t('api.networkFailed'));
         } finally {
           setCreating(false);

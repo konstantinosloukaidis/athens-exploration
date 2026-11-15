@@ -30,7 +30,7 @@ export default function JoinLobbyRoute() {
           router.replace('/lobbies');
         } catch (requestError) {
           setError(requestError instanceof ApiError
-            ? t('api.requestFailed', { status: requestError.status })
+            ? requestError.detail || t('api.requestFailed', { status: requestError.status })
             : t('api.networkFailed'));
         } finally {
           setJoining(false);
