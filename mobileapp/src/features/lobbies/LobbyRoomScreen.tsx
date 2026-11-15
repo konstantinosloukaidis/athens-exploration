@@ -91,32 +91,32 @@ export default function LobbyRoomScreen({
           <>
             <Text style={sharedStyles.heading}>{game.title}</Text>
             <View style={styles.badges}>
-              <Badge label={t(`lobbies.${game.mode}Tab`)} tone="highlight" />
+              <Badge label={t(`lobbyRoom.${game.mode}Mode`)} tone="highlight" />
               <Badge label={t('lobbyRoom.version', { version: game.version })} />
             </View>
             <DetailRow
               icon="timer"
-              label={t('gameSettings.duration')}
+              label={t('lobbyRoom.duration')}
               value={t('gameCatalog.duration', { minutes: game.settings.durationMinutes })}
             />
             <DetailRow
               icon="group"
-              label={t('gameSettings.capacity')}
-              value={t('gameSettings.capacityValue', { count: game.settings.playerCapacity })}
+              label={t('lobbyRoom.capacity')}
+              value={t('lobbyRoom.capacityValue', { count: game.settings.playerCapacity })}
             />
             <DetailRow
               icon="groups"
-              label={t('gameSettings.party')}
-              value={t('gameSettings.partyValue', { players: game.settings.playersPerTeam, teams: game.settings.teamCount })}
+              label={t('lobbyRoom.party')}
+              value={t('lobbyRoom.partyValue', { players: game.settings.playersPerTeam, teams: game.settings.teamCount })}
             />
             {game.mode === 'city' ? (
               <DetailRow
                 icon="alt-route"
-                label={t('gameSettings.activeThreads')}
-                value={t('gameSettings.activeThreadValue', { count: game.settings.maxActiveThreads })}
+                label={t('lobbyRoom.activeThreads')}
+                value={t('lobbyRoom.activeThreadValue', { count: game.settings.maxActiveThreads })}
               />
             ) : (
-              <DetailRow icon="quiz" label={t('gameSettings.questions')} value={t('gameSettings.questionCount', { count: game.settings.questionCount })} />
+              <DetailRow icon="quiz" label={t('lobbyRoom.questions')} value={t('lobbyRoom.questionCount', { count: game.settings.questionCount })} />
             )}
           </>
         ) : (
