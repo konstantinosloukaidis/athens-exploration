@@ -65,22 +65,22 @@ test('renders one active thread with retained per-thread progress and separate c
   assert.deepEqual(selected, ['thread-b']);
 });
 
-test('marks completed threads as complete and keeps one-active-thread rule explicit', () => {
+test('completed active thread cannot continue until an incomplete thread is activated', () => {
   const { previewThreads } = loadModule(path.join(root, 'src/features/expeditionPreview/previewData.ts'));
   const ThreadSelectionOverviewScreen = loadScreen();
   const tree = elements(ThreadSelectionOverviewScreen({
     activeThreadId: 'thread-a',
     threads: previewThreads,
-    completedLocationIds: ['a-location-1', 'a-location-2', 'b-location-1'],
+    completedLocationIds: ['a-location-1', 'a-location-2'],
     onSelectThread() {},
     onContinue() {},
   }));
 
   const badges = tree.filter((element) => element.type.name === 'Badge');
-  assert.equal(badges.filter((badge) => badge.props.label === 'expeditionPreview.threads.active').length, 1);
+  assert.equal(badges.filter((badge) => badge.props.label === 'expeditionPreview.threads.active').length, 0);
   assert.ok(badges.some((badge) => badge.props.label === 'expeditionPreview.threads.complete'));
-  assert.ok(tree.some((element) => element.type === 'Text' && element.props.children === 'expeditionPreview.threads.limit'));
-
   const activateButtons = tree.filter((element) => element.type.name === 'Button' && element.props.label === 'expeditionPreview.threads.activate');
-  assert.equal(activateButtons.length, 0);
+  assert.equal(activateButtons.length, 1);
+  const continueButton = tree.find((element) => element.type.name === 'Button' && element.props.label === 'expeditionPreview.threads.continue');
+  assert.equal(continueButton.props.disabled, true);
 });

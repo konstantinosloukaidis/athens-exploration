@@ -6,6 +6,7 @@ import { LobbiesApi } from '../../src/api/lobbies';
 import { getSessionClient } from '../../src/api/sessionClient';
 import type { LobbySummary } from '../../src/models/lobby';
 import { useLobbyModeStore } from '../../src/stores/lobbyModeStore';
+import { useExpeditionPreviewStore } from '../../src/stores/expeditionPreviewStore';
 import { useTranslation } from 'react-i18next';
 
 export default function PersonalLobbiesRoute() {
@@ -48,7 +49,10 @@ export default function PersonalLobbiesRoute() {
       onRetry={() => setRetryVersion((version) => version + 1)}
       onCreateLobby={mode === 'city' ? () => router.push('/lobbies/create') : undefined}
       onJoinLobby={() => router.push('/lobbies/join')}
-      onPreviewExpedition={() => router.push('/preview/lobby')}
+      onPreviewExpedition={() => {
+        useExpeditionPreviewStore.getState().reset();
+        router.push('/preview/lobby');
+      }}
       onSelectMode={setMode}
     />
   );
