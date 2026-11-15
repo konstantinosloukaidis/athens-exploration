@@ -23,11 +23,32 @@ export class LobbiesApi {
     }).then((response) => response.json());
   }
 
-  join(invitationToken: string): Promise<LobbyDetails> {
-    return this.client.request('/api/lobbies/join', {
+  async join(invitationToken: string): Promise<LobbyDetails> {
+    const response = await this.client.request('/api/lobbies/join', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({invitationToken}),
+    });
+    return await response.json();
+  }
+
+  details(lobbyId: number): Promise<LobbyDetails> {
+    return this.client.get<LobbyDetails>(`/api/lobbies/${lobbyId}`);
+  }
+
+  setReadiness(lobbyId: number, ready: boolean): Promise<LobbyDetails> {
+    return this.client.request(`/api/lobbies/${lobbyId}/readiness`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ready }),
+    }).then((response) => response.json());
+  }
+
+  start(lobbyId: number): Promise<LobbyDetails> {
+    return this.client.request(`/api/lobbies/${lobbyId}/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ invitationToken }),
+      body: JSON.stringify({}),
     }).then((response) => response.json());
   }
 }

@@ -140,10 +140,50 @@ test('lobby creation and joining send backend request fields with fresh CSRF tok
   assert.deepEqual(JSON.parse(calls[3].options.body), { invitationToken: 'AB12CD34' });
 });
 
+test('lobby details and lifecycle mutations use the backend contracts', async (t) => {
+  const lobby = {
+    id: 8,
+    game: { id: 7, version: 3, mode: 'city', title: 'Prepared game' },
+    status: 'waiting',
+    capacity: 2,
+    playerCount: 1,
+    followUpsEnabled: true,
+    everyoneReady: false,
+    participants: [],
+    playSessionId: null,
+    startedAt: null,
+    deadline: null,
+  };
+  const started = { ...lobby, status: 'inRoute', playSessionId: 19 };
+  const { lobbies, calls } = setup(t, [
+    Response.json(lobby),
+    csrf('ready-csrf'), Response.json(lobby),
+    csrf('start-csrf'), Response.json(started),
+  ]);
+
+  assert.deepEqual(await lobbies.details(8), lobby);
+  assert.deepEqual(await lobbies.setReadiness(8, true), lobby);
+  assert.deepEqual(await lobbies.start(8), started);
+  assert.deepEqual(calls.map(({ url }) => url), [
+    `${baseUrl}/api/lobbies/8`,
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/8/readiness`,
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/8/start`,
+  ]);
+  assert.equal(calls[2].options.method, 'PUT');
+  assert.deepEqual(JSON.parse(calls[2].options.body), { ready: true });
+  assert.equal(calls[2].options.headers.get('X-CSRF-TOKEN'), 'ready-csrf');
+  assert.equal(calls[4].options.method, 'POST');
+  assert.equal(calls[4].options.headers.get('X-CSRF-TOKEN'), 'start-csrf');
+  assert.equal(calls[4].options.headers.get('Content-Type'), 'application/json');
+  assert.deepEqual(JSON.parse(calls[4].options.body), {});
+});
+
 test('lobby write failures reject with the backend status instead of empty success data', async (t) => {
   const { lobbies, ApiError } = setup(t, [
     csrf('create-csrf'), new Response(null, { status: 500 }),
     csrf('join-csrf'), new Response(null, { status: 400 }),
+    csrf('ready-csrf'), new Response(null, { status: 409 }),
+    csrf('start-csrf'), new Response(null, { status: 409 }),
   ]);
   await assert.rejects(
     lobbies.create({ gameId: 7, version: 1, followUpsEnabled: true }),
@@ -152,6 +192,14 @@ test('lobby write failures reject with the backend status instead of empty succe
   await assert.rejects(
     lobbies.join('INVALID9'),
     (error) => error instanceof ApiError && error.status === 400,
+  );
+  await assert.rejects(
+    lobbies.setReadiness(8, true),
+    (error) => error instanceof ApiError && error.status === 409,
+  );
+  await assert.rejects(
+    lobbies.start(8),
+    (error) => error instanceof ApiError && error.status === 409,
   );
 });
 

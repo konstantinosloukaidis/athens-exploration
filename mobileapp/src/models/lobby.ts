@@ -16,7 +16,7 @@ export type LobbyDetails = {
     version: number;
     mode: LobbyMode;
     title: string;
-  };
+  } | null;
   status: string;
   capacity: number;
   playerCount: number;
