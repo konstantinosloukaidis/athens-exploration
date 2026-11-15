@@ -245,22 +245,35 @@ when available, and explicit Finish. Completing locations must not auto-finish.
 - Create: `mobileapp/app/preview/finish.tsx`
 - Modify: `mobileapp/app/_layout.tsx`
 - Modify: `mobileapp/app/lobbies/index.tsx`
+- Modify: `mobileapp/src/features/expeditionPreview/ExpeditionPartyLobbyScreen.tsx`
 - Modify: `mobileapp/src/features/expeditionPreview/ThreadSelectionOverviewScreen.tsx`
+- Modify: `mobileapp/src/features/expeditionPreview/ThreadDetailScreen.tsx`
+- Modify: `mobileapp/src/features/expeditionPreview/OptionalFollowUpsScreen.tsx`
+- Modify: `mobileapp/src/features/expeditionPreview/AllLocationsCompletedScreen.tsx`
+- Modify: `mobileapp/src/i18n/locales/{en,el}.json`
+- Modify: `mobileapp/tests/expeditionPreview/expeditionPartyLobby.test.cjs`
 - Test: `mobileapp/tests/expeditionPreview/threadSelectionOverview.test.cjs`
+- Modify: `mobileapp/tests/expeditionPreview/threadDetail.test.cjs`
+- Modify: `mobileapp/tests/expeditionPreview/optionalFollowUps.test.cjs`
+- Modify: `mobileapp/tests/expeditionPreview/allLocationsCompleted.test.cjs`
 - Create: `mobileapp/tests/expeditionPreview/routes.test.cjs`
 - Modify: `mobileapp/tests/navigation/routes.test.cjs`
 
 - [x] Cherry-pick each screen-agent commit from its isolated worktree; resolve no shared-file changes because worker ownership is disjoint.
 - [x] Add route containers that select only the needed preview-store state, dispatch the typed actions, and navigate along the approved sequence.
 - [x] Reset preview state from the Personal Lobbies entry so each newly opened sample starts fresh. Disable thread continuation when the active thread is complete until another incomplete thread is explicitly activated.
-- [x] Ensure returning to thread overview and switching away/back preserves progress. After simulated arrival, route to an unlocked unanswered follow-up if present; otherwise return to overview, or open Finish after the third location.
-- [x] After answering/skipping a follow-up, route to overview unless all three locations are complete. From Finish, permit reopening any unlocked unanswered follow-up. Call `finish()` only from its explicit button.
-- [x] Test the five route transitions and confirm no route imports or invokes `src/api/*`, `fetch`, geolocation, or persistence.
+- [ ] Keep the clue visible after simulated arrival so the verified state is shown; its Continue action routes to an unlocked unanswered follow-up if present, otherwise to the overview, or Finish after the third location.
+- [ ] Keep the follow-up visible after an answer so correct/incorrect feedback can render; Continue routes to overview unless all three locations are complete. Skip routes the same way. From Finish, permit reopening any unlocked unanswered follow-up. Call `finish()` only from its explicit button.
+- [ ] Render the localized preview label and simulation notice on each of the five screens.
+- [ ] Use replacement navigation for sequential preview steps and return to `/lobbies` on Finish so back navigation cannot revive stale preview routes. Redirect an already-started lobby route to the current journey.
+- [ ] Give the partner a distinct localized role and provide a Greek translation for the duration shared by the Finish screen.
+- [ ] Add at least one route-integration test using the real `useExpeditionPreviewStore` rules.
+- [ ] Test the five route transitions and confirm no route imports or invokes `src/api/*`, `fetch`, geolocation, or persistence.
 - [x] Verify all five preview routes are session-protected in `tests/navigation/routes.test.cjs`.
 - [x] Test that a completed active thread cannot be continued until the player explicitly activates another available thread.
-- [x] Run `node --test tests/expeditionPreview/*.test.cjs tests/lobbies/dataScreens.test.cjs tests/navigation/routes.test.cjs` from `mobileapp/`.
-- [x] Run `npm run typecheck` from `mobileapp/`.
-- [x] Run `npx expo export --platform ios` from `mobileapp/`.
+- [ ] Run `node --test tests/expeditionPreview/*.test.cjs tests/lobbies/dataScreens.test.cjs tests/navigation/routes.test.cjs` from `mobileapp/`.
+- [ ] Run `npm run typecheck` from `mobileapp/`.
+- [ ] Run `npx expo export --platform ios` from `mobileapp/`.
 - [x] Commit route containers and integration tests as `feat: connect City expedition preview screens`.
 
 ## Plan self-review
