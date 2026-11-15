@@ -8,6 +8,15 @@ const root = path.resolve(__dirname, '../..');
 
 function load(filename, params = {}, storeState = {}) {
   const calls = [];
+  const previewState = {
+    resetCalls: 0,
+    reset() {
+      this.resetCalls++;
+      calls.push({ resetPreview: true });
+    },
+  };
+  const useExpeditionPreviewStore = (select) => select ? select(previewState) : previewState;
+  useExpeditionPreviewStore.getState = () => previewState;
   const state = {
     mode: 'city',
     refreshVersion: 0,
@@ -40,11 +49,12 @@ function load(filename, params = {}, storeState = {}) {
     '../features/auth/session': { signOut: async () => {} },
     '../stores/authStore': { useAuthStore },
     '../../src/stores/lobbyModeStore': { useLobbyModeStore: (select) => (select ? select(state) : state) },
+    '../../src/stores/expeditionPreviewStore': { useExpeditionPreviewStore },
     '../src/stores/lobbyModeStore': { useLobbyModeStore: (select) => (select ? select(state) : state) },
     'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
     'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
   }).default;
-  return { component, calls };
+  return { component, calls, previewState };
 }
 
 function nodes(tree) {
@@ -160,13 +170,14 @@ test('lobby buttons open Join in either mode and the catalog only in City mode',
 });
 
 test('City preview entry opens the local preview route without an API action', () => {
-  const { component: Route, calls } = load('app/lobbies/index.tsx', {}, { mode: 'city' });
+  const { component: Route, calls, previewState } = load('app/lobbies/index.tsx', {}, { mode: 'city' });
   const route = Route();
   const buttons = nodes(route.type(route.props)).filter((node) => node.type.name === 'Button');
   const preview = buttons.find((button) => button.props.label === 'lobbies.previewCity');
   assert.ok(preview);
   preview.props.onPress();
-  assert.equal(calls[0], '/preview/lobby');
+  assert.equal(previewState.resetCalls, 1);
+  assert.deepEqual(calls, [{ resetPreview: true }, '/preview/lobby']);
 });
 
 test('switching lobby mode updates state without navigating', () => {
@@ -210,7 +221,10 @@ test('startup opens login without making an identity request', (t) => {
 });
 
 test('root protects every route by session identity', () => {
-  const routes = ['index', 'lobbies/index', 'lobbies/create', 'lobbies/join', 'lobbies/settings/[gameId]'];
+  const routes = [
+    'index', 'lobbies/index', 'lobbies/create', 'lobbies/join', 'lobbies/settings/[gameId]',
+    'preview/lobby', 'preview/threads', 'preview/clue', 'preview/follow-ups', 'preview/finish',
+  ];
   for (const [account, expected] of [[null, [true, false]], [{ id: 'account-id' }, [false, true]]]) {
     const root = loadRoot({ account });
     const tree = root.component();
@@ -227,7 +241,10 @@ test('authenticated navigation keeps the shell above the changing screen stack',
   assert.equal(explore.props.activeTab, 'explore');
   assert.equal(explore.props.children.type.name, 'Stack');
 
-  for (const pathname of ['/lobbies', '/lobbies/join', '/lobbies/create', '/lobbies/settings/game-id', '/']) {
+  for (const pathname of [
+    '/lobbies', '/lobbies/join', '/lobbies/create', '/lobbies/settings/game-id',
+    '/preview/lobby', '/preview/threads', '/preview/clue', '/preview/follow-ups', '/preview/finish', '/',
+  ]) {
     layout.state.pathname = pathname;
     const next = layout.component();
     assert.equal(next.type, explore.type);

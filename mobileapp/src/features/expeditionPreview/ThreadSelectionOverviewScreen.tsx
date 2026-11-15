@@ -33,8 +33,8 @@ export function ThreadSelectionOverviewScreen({
         {threads.map((thread) => {
           const completed = thread.locationIds.filter((id) => completedLocationIds.includes(id)).length;
           const total = thread.locationIds.length;
-          const active = thread.id === activeThreadId;
           const complete = completed === total;
+          const active = thread.id === activeThreadId && !complete;
           const statusLabel = active
             ? t('expeditionPreview.threads.active')
             : complete
@@ -73,6 +73,8 @@ export function ThreadSelectionOverviewScreen({
           icon="arrow-forward"
           iconPosition="end"
           onPress={onContinue}
+          disabled={!threads.some((thread) => thread.id === activeThreadId
+            && thread.locationIds.some((id) => !completedLocationIds.includes(id)))}
         />
       </View>
     </ScrollView>
