@@ -53,6 +53,10 @@ export default function PersonalLobbiesRoute() {
         useExpeditionPreviewStore.getState().reset();
         router.push('/preview/lobby');
       }}
+      onOpenLobby={(lobby) => router.push({
+        pathname: '/lobbies/lobby',
+        params: { lobbyId: String(lobby.id) },
+      })}
       onSelectMode={setMode}
     />
   );

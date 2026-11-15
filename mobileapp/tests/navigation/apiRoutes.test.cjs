@@ -192,3 +192,159 @@ test('successful Museum join selects Museum, refreshes the list, and returns to 
     '/lobbies',
   ]);
 });
+
+function loadLobbyRoom({ params = { lobbyId: '8' }, lobbiesApi = {}, gamesApi = {} } = {}) {
+  const calls = [];
+  const values = [];
+  let stateIndex = 0;
+  class ApiError extends Error {
+    constructor(status) { super(); this.status = status; }
+  }
+  const store = {
+    details: null,
+    game: null,
+    setActiveLobby(details, loadedGame) { this.details = details; this.game = loadedGame; },
+    updateDetails(details) { this.details = details; },
+    clear() { this.details = null; this.game = null; },
+  };
+  const useLobbyStore = (select) => select(store);
+  useLobbyStore.getState = () => store;
+  const overrides = baseOverrides({}, calls);
+  overrides['expo-router'].useLocalSearchParams = () => params;
+  overrides.react.useState = (initial) => {
+    const index = stateIndex++;
+    if (!(index in values)) values[index] = initial;
+    return [values[index], (value) => { values[index] = value; }];
+  };
+  let lastDeps;
+  overrides.react.useEffect = (effect, deps) => {
+    const key = deps.join();
+    if (key !== lastDeps) { lastDeps = key; effect(); }
+  };
+  overrides['../../src/api/client'] = { ApiError };
+  overrides['../../src/api/lobbies'] = {
+    LobbiesApi: class { constructor() { Object.assign(this, lobbiesApi); } },
+  };
+  overrides['../../src/api/games'] = {
+    GamesApi: class { constructor() { Object.assign(this, gamesApi); } },
+  };
+  overrides['../../src/features/lobbies/LobbyRoomScreen'] = { default: 'LobbyRoomScreen' };
+  overrides['../../src/stores/authStore'] = {
+    useAuthStore: (select) => select({ account: { id: 5 } }),
+  };
+  overrides['../../src/stores/lobbyStore'] = { useLobbyStore };
+  const Route = loadModule(path.join(root, 'app/lobbies/lobby.tsx'), overrides).default;
+  const render = () => { stateIndex = 0; return Route(); };
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  return { render, settle, store, calls, ApiError };
+}
+
+const selected = { id: game.id, version: game.version };
+const lobbyDetails = (overrides = {}) => ({ id: 8, game: selected, ...overrides });
+
+test('lobby room loads details then the matching game', async () => {
+  const room = loadLobbyRoom({
+    lobbiesApi: { details: (id) => { room.calls.push({ details: id }); return Promise.resolve(lobbyDetails()); } },
+    gamesApi: { details: (id) => { room.calls.push({ game: id }); return Promise.resolve(game); } },
+  });
+  room.render();
+  await room.settle();
+  const screen = room.render();
+  assert.deepEqual(room.calls, [{ details: 8 }, { game: game.id }]);
+  assert.equal(room.store.game, game);
+  assert.equal(screen.props.currentAccountId, 5);
+  assert.equal(screen.props.loading, false);
+});
+
+test('lobby room skips the game request without a selected game', async () => {
+  const room = loadLobbyRoom({
+    lobbiesApi: { details: () => Promise.resolve(lobbyDetails({ game: null })) },
+    gamesApi: { details: () => { throw new Error('unexpected'); } },
+  });
+  room.render();
+  await room.settle();
+  assert.equal(room.store.details.game, null);
+  assert.equal(room.store.game, null);
+});
+
+test('lobby room rejects a mismatched game version', async () => {
+  const room = loadLobbyRoom({
+    lobbiesApi: { details: () => Promise.resolve(lobbyDetails()) },
+    gamesApi: { details: () => Promise.resolve({ ...game, version: game.version + 1 }) },
+  });
+  room.render();
+  await room.settle();
+  assert.equal(room.store.game, null);
+  assert.equal(room.render().props.loadError, 'lobbyRoom.versionUnavailable');
+});
+
+test('lobby room surfaces a load error and retries', async () => {
+  let attempts = 0;
+  let room;
+  room = loadLobbyRoom({
+    lobbiesApi: {
+      details: () => (++attempts === 1 ? Promise.reject(new room.ApiError(500)) : Promise.resolve(lobbyDetails({ game: null }))),
+    },
+  });
+  room.render();
+  await room.settle();
+  const failed = room.render();
+  assert.equal(failed.props.loadError, 'api.requestFailed');
+  assert.equal(room.store.details, null);
+  failed.props.onRetry();
+  room.render();
+  await room.settle();
+  const retried = room.render();
+  assert.equal(retried.props.loadError, undefined);
+  assert.equal(attempts, 2);
+  assert.equal(room.store.details.id, 8);
+});
+
+test('lobby room redirects an invalid lobby ID', () => {
+  const room = loadLobbyRoom({ params: { lobbyId: '0' } });
+  assert.equal(room.render().props.href, '/lobbies');
+});
+
+test('lobby room applies readiness and start responses and stays on the room', async () => {
+  const ready = lobbyDetails({ ready: true });
+  const started = lobbyDetails({ status: 'inRoute' });
+  const room = loadLobbyRoom({
+    lobbiesApi: {
+      details: () => Promise.resolve(lobbyDetails()),
+      setReadiness: (id, value) => { room.calls.push({ ready: [id, value] }); return Promise.resolve(ready); },
+      start: (id) => { room.calls.push({ start: id }); return Promise.resolve(started); },
+    },
+    gamesApi: { details: () => Promise.resolve(game) },
+  });
+  room.render();
+  await room.settle();
+  await room.render().props.onSetReadiness(true);
+  assert.equal(room.store.details, ready);
+  await room.render().props.onStart();
+  assert.equal(room.store.details, started);
+  assert.deepEqual(room.calls, [{ ready: [8, true] }, { start: 8 }]);
+});
+
+test('lobby room keeps stored details on a mismatched or failed mutation', async () => {
+  const original = lobbyDetails();
+  let mode = 'mismatch';
+  let room;
+  room = loadLobbyRoom({
+    lobbiesApi: {
+      details: () => Promise.resolve(original),
+      setReadiness: () => (mode === 'mismatch'
+        ? Promise.resolve(lobbyDetails({ game: { ...selected, version: 99 } }))
+        : Promise.reject(new room.ApiError(409))),
+    },
+    gamesApi: { details: () => Promise.resolve(game) },
+  });
+  room.render();
+  await room.settle();
+  await room.render().props.onSetReadiness(true);
+  assert.equal(room.store.details, original);
+  assert.equal(room.render().props.mutationError, 'lobbyRoom.versionUnavailable');
+  mode = 'fail';
+  await room.render().props.onSetReadiness(true);
+  assert.equal(room.store.details, original);
+  assert.equal(room.render().props.mutationError, 'api.requestFailed');
+});
