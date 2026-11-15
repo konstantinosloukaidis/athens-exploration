@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import Notice from '../../components/Notice';
 import { sharedStyles } from '../../theme/styles';
 import type { PreviewLocation } from './previewData';
 import { threadDetailStyles as styles } from './threadDetail.styles';
@@ -31,6 +32,11 @@ export function ThreadDetailScreen({
       <Text style={[sharedStyles.detail, styles.question]}>
         {t('expeditionPreview.clue.question', { current: questionNumber, total: questionCount })}
       </Text>
+      <Notice
+        icon="info"
+        title={t('expeditionPreview.common.previewLabel')}
+        description={t('expeditionPreview.common.simulationNotice')}
+      />
 
       <Card style={styles.clueCard}>
         {completed && (

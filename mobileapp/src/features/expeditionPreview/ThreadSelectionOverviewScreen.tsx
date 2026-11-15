@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import Notice from '../../components/Notice';
 import { sharedStyles } from '../../theme/styles';
 import type { PreviewLocationId, PreviewThread, PreviewThreadId } from './previewData';
 import { threadSelectionOverviewStyles as styles } from './threadSelectionOverview.styles';
@@ -28,6 +29,11 @@ export function ThreadSelectionOverviewScreen({
     <ScrollView style={sharedStyles.fill} contentContainerStyle={sharedStyles.content} showsVerticalScrollIndicator={false}>
       <Text style={[sharedStyles.heading, styles.title]}>{t('expeditionPreview.threads.title')}</Text>
       <Text style={[sharedStyles.body, styles.description]}>{t('expeditionPreview.threads.description')}</Text>
+      <Notice
+        icon="info"
+        title={t('expeditionPreview.common.previewLabel')}
+        description={t('expeditionPreview.common.simulationNotice')}
+      />
 
       <View style={styles.threads}>
         {threads.map((thread) => {

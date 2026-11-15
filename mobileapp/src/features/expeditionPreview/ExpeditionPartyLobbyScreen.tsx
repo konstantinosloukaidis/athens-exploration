@@ -4,6 +4,7 @@ import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import DetailRow from '../../components/DetailRow';
+import Notice from '../../components/Notice';
 import { sharedStyles } from '../../theme/styles';
 import { expeditionPartyLobbyStyles as styles } from './expeditionPartyLobby.styles';
 
@@ -32,7 +33,7 @@ export function ExpeditionPartyLobbyScreen({
     },
     {
       nameKey: 'expeditionPreview.lobby.partner',
-      roleKey: 'expeditionPreview.lobby.partner',
+      roleKey: 'expeditionPreview.lobby.explorer',
       ready: partnerReady,
     },
   ];
@@ -45,6 +46,11 @@ export function ExpeditionPartyLobbyScreen({
     >
       <Text style={[sharedStyles.heading, styles.title]}>{t('expeditionPreview.lobby.title')}</Text>
       <Text style={[sharedStyles.body, styles.description]}>{t('expeditionPreview.lobby.description')}</Text>
+      <Notice
+        icon="info"
+        title={t('expeditionPreview.common.previewLabel')}
+        description={t('expeditionPreview.common.simulationNotice')}
+      />
 
       <View style={styles.participants}>
         {participants.map((participant) => (

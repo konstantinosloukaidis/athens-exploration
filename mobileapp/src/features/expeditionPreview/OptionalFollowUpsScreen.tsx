@@ -39,6 +39,11 @@ export default function OptionalFollowUpsScreen({
       <Card style={styles.card}>
         <Text style={[sharedStyles.heading, styles.title]}>{t('expeditionPreview.followUps.title')}</Text>
         <Text style={[sharedStyles.body, styles.description]}>{t('expeditionPreview.followUps.description')}</Text>
+        <Notice
+          icon="info"
+          title={t('expeditionPreview.common.previewLabel')}
+          description={t('expeditionPreview.common.simulationNotice')}
+        />
         <Text style={[sharedStyles.heading, styles.question]}>{t(followUp.questionKey)}</Text>
         <Text style={[sharedStyles.label, styles.choose]}>{t('expeditionPreview.followUps.choose')}</Text>
 
