@@ -20,7 +20,7 @@ public class AuthController {
 
     @GetMapping("/me")
     AccountIdentity me(@AuthenticationPrincipal AccountUserDetails account) {
-        return new AccountIdentity(account.id(), account.email());
+        return new AccountIdentity(account.id(), account.email(), account.username());
     }
 
     record CsrfResponse(String token, String headerName, String parameterName) {

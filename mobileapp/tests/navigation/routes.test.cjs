@@ -234,7 +234,7 @@ test('authenticated navigation keeps the shell above the changing screen stack',
 
 test('login replaces the route only after the account is established', async () => {
   let loaded;
-  const account = { id: 'account-id', email: 'explorer@example.test' };
+  const account = { id: 'account-id', email: 'explorer@example.test', username: null };
   loaded = loadLoginRoute({ signIn: async () => { loaded.state.account = account; } });
   let login = nodes(loaded.component()).find((node) => node.type === 'LoginScreen');
   login.props.onEmailChange('explorer@example.test');

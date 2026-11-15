@@ -85,12 +85,14 @@ public class PreparedGameServiceImpl implements PreparedGameService {
 
     private static PreparedGameSummary summary(PreparedGame game) {
         return new PreparedGameSummary(
-                game.id(), game.version(), modeName(game), game.title(), game.description(), game.demo(), settings(game));
+                game.id(), game.version(), modeName(game), game.title(), game.description(),
+                game.demo(), game.premium(), settings(game));
     }
 
     private static PreparedGameDetails details(PreparedGame game) {
         return new PreparedGameDetails(
-                game.id(), game.version(), modeName(game), game.title(), game.description(), game.demo(), settings(game));
+                game.id(), game.version(), modeName(game), game.title(), game.description(),
+                game.demo(), game.premium(), settings(game));
     }
 
     private static String modeName(PreparedGame game) {

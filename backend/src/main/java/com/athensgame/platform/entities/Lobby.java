@@ -1,8 +1,9 @@
 package com.athensgame.platform.entities;
 
+import java.security.SecureRandom;
 import java.time.OffsetDateTime;
+import java.util.Base64;
 import java.util.List;
-import java.util.UUID;
 
 import com.athensgame.platform.exceptions.ErrorCode;
 import com.athensgame.platform.exceptions.PlatformException;
@@ -23,7 +24,9 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "lobbies", schema = "athens")
-public class Lobby {
+public class Lobby extends AuditedEntity {
+
+    private static final SecureRandom TOKEN_RANDOM = new SecureRandom();
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "lobbies_id_gen")
@@ -55,7 +58,7 @@ public class Lobby {
     @Column(name = "follow_ups_enabled")
     private Boolean followUpsEnabled;
 
-    @Column(name = "invitation_token", nullable = false, unique = true, length = 36)
+    @Column(name = "invitation_token", nullable = false, length = 8)
     private String invitationToken;
 
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
@@ -72,7 +75,9 @@ public class Lobby {
         this.title = title;
         this.status = status;
         this.capacity = capacity;
-        this.invitationToken = UUID.randomUUID().toString();
+        byte[] token = new byte[6];
+        TOKEN_RANDOM.nextBytes(token);
+        this.invitationToken = Base64.getUrlEncoder().withoutPadding().encodeToString(token);
     }
 
     public Lobby(

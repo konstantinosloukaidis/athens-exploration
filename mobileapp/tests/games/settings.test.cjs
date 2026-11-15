@@ -31,6 +31,7 @@ const game = {
   title: 'Prepared backend game',
   description: 'Description from the backend.',
   demo: true,
+  premium: false,
   settings: {
     durationMinutes: 45,
     playerCapacity: 4,

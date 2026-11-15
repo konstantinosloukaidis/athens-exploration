@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "account_role", schema = "athens")
-public class AccountRole {
+public class AccountRole extends AuditedEntity {
 
     @Id
     @Column(name = "account_id", nullable = false)

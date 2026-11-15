@@ -43,6 +43,7 @@ export default function JoinLobbyScreen({ joining, error, onJoin, onBack }: Join
             placeholder={t('joinLobby.invitationTokenPlaceholder')}
             value={invitationToken}
             onChangeText={setInvitationToken}
+            maxLength={8}
             autoCapitalize="none"
             autoCorrect={false}
             style={styles.tokenInput}

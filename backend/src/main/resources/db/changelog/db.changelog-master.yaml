@@ -1,34 +1,17 @@
 databaseChangeLog:
   - changeSet:
-      id: platform-schema
+      id: init-db
       author: athens
       changes:
         - sqlFile:
-            path: sql/platform-schema.sql
+            path: sql/01.init_db.sql
             relativeToChangelogFile: true
             splitStatements: true
   - changeSet:
-      id: prepared-games
+      id: insert-dummy-db
       author: athens
       changes:
         - sqlFile:
-            path: sql/prepared-games.sql
-            relativeToChangelogFile: true
-            splitStatements: true
-  - changeSet:
-      id: lobby-lifecycle
-      author: athens
-      changes:
-        - sqlFile:
-            path: sql/lobby-lifecycle.sql
-            relativeToChangelogFile: true
-            splitStatements: true
-  - changeSet:
-      id: dev-sample-lobbies
-      author: athens
-      context: local
-      changes:
-        - sqlFile:
-            path: sql/dev-sample-lobbies.sql
+            path: sql/02.insert_dummy_db.sql
             relativeToChangelogFile: true
             splitStatements: true

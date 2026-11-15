@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "lobby_statuses", schema = "athens")
-public class LobbyState {
+public class LobbyState extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "lobby_statuses_id_gen")

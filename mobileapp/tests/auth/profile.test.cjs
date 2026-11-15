@@ -45,7 +45,7 @@ function loadProfileMenu(platform = 'ios', useEffect = () => {}) {
   }).default;
 }
 
-function loadChrome({ account = { id: 'account-id', email: 'explorer@example.test' }, signOut = async () => {} } = {}) {
+function loadChrome({ account = { id: 'account-id', email: 'explorer@example.test', username: null }, signOut = async () => {} } = {}) {
   const state = { account, status: account ? 'authenticated' : 'anonymous' };
   const useAuthStore = (select) => select ? select(state) : state;
   useAuthStore.getState = () => state;
@@ -200,7 +200,7 @@ test('expired logout closes the menu after the session is invalidated', async ()
 });
 
 test('failed logout keeps the session and displays a retryable error', async () => {
-  const account = { id: 'account-id', email: 'explorer@example.test' };
+  const account = { id: 'account-id', email: 'explorer@example.test', username: null };
   const chrome = loadChrome({
     account,
     signOut: async () => { throw new ApiError(500); },

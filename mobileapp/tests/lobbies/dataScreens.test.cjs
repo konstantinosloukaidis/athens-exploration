@@ -71,12 +71,13 @@ test('join form submits a trimmed invitation token and shows actual request erro
   assert.ok(!initial.some((element) => element.type === 'AppChrome'));
   const input = initial.find((element) => element.type.name === 'InputField');
   assert.equal(input.props.label, 'joinLobby.invitationTokenLabel');
-  input.props.onChangeText(' invitation-token ');
+  assert.equal(input.props.maxLength, 8);
+  input.props.onChangeText(' AB12CD ');
   const submitted = elements(JoinLobbyScreen({ joining: false, onJoin: (value) => onJoin.push(value) }));
   const join = submitted.find((element) => element.type.name === 'Button' && element.props.label === 'joinLobby.join');
   assert.equal(join.props.disabled, false);
   join.props.onPress();
-  assert.deepEqual(onJoin, ['invitation-token']);
+  assert.deepEqual(onJoin, ['AB12CD']);
 
   const failed = elements(JoinLobbyScreen({ joining: false, error: 'api.requestFailed', onJoin() {} }));
   assert.ok(failed.some((element) => element.props.description === 'api.requestFailed'));

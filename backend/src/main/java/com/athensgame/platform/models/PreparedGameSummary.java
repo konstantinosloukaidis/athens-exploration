@@ -8,5 +8,6 @@ public record PreparedGameSummary(
         String title,
         String description,
         boolean demo,
+        boolean premium,
         PreparedGameSettings settings) {
 }

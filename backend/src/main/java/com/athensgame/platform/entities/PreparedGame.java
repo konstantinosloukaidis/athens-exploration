@@ -22,7 +22,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "prepared_games", schema = "athens")
-public class PreparedGame {
+public class PreparedGame extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "prepared_games_id_gen")
@@ -49,6 +49,9 @@ public class PreparedGame {
 
     @Column(name = "demo", nullable = false)
     private boolean demo;
+
+    @Column(name = "premium", nullable = false)
+    private boolean premium;
 
     @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
@@ -110,6 +113,10 @@ public class PreparedGame {
 
     public boolean demo() {
         return demo;
+    }
+
+    public boolean premium() {
+        return premium;
     }
 
     public List<PreparedThread> threads() {
