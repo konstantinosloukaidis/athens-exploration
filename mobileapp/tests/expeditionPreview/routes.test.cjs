@@ -101,6 +101,14 @@ test('clue arrival routes to an unlocked follow-up, and subsequent locations rou
   assert.deepEqual(preview.navigation, [{ method: 'push', href: '/preview/finish' }]);
 });
 
+test('clue back before arrival never opens a follow-up', () => {
+  const preview = createStore({ started: true });
+  const route = loadRoute('app/preview/clue.tsx', preview).element;
+  route.props.onBack();
+  assert.deepEqual(preview.navigation, [{ method: 'push', href: '/preview/threads' }]);
+  assert.deepEqual(preview.state.completedLocationIds, []);
+});
+
 test('follow-up answer and skip return to overview until all locations are complete', () => {
   const answeredPreview = createStore({
     started: true,

@@ -2,7 +2,6 @@ import { Redirect, useRouter } from 'expo-router';
 import ThreadDetailScreen from '../../src/features/expeditionPreview/ThreadDetailScreen';
 import {
   getCurrentLocationId,
-  previewFollowUps,
   previewLocations,
   previewThreads,
 } from '../../src/features/expeditionPreview/previewData';
@@ -29,7 +28,9 @@ export default function ExpeditionPreviewClueRoute() {
   const continueAfterArrival = () => {
     const current = useExpeditionPreviewStore.getState();
     const followUpId = location.followUpId;
-    if (followUpId && current.followUpAnswers[followUpId] === undefined) {
+    if (!current.completedLocationIds.includes(location.id)) {
+      router.push('/preview/threads');
+    } else if (followUpId && current.followUpAnswers[followUpId] === undefined) {
       router.push('/preview/follow-ups');
     } else if (current.completedLocationIds.length === totalLocations) {
       router.push('/preview/finish');
