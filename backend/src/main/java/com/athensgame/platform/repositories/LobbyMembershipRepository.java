@@ -1,19 +1,18 @@
 package com.athensgame.platform.repositories;
 
-import java.util.UUID;
 
 import com.athensgame.platform.entities.LobbyMembership;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
-public interface LobbyMembershipRepository extends JpaRepository<LobbyMembership, UUID> {
+public interface LobbyMembershipRepository extends JpaRepository<LobbyMembership, Long> {
 
-    boolean existsByAccountIdAndMode_NameAndActiveTrue(UUID accountId, String modeName);
+    boolean existsByAccountIdAndMode_NameAndActiveTrue(Long accountId, String modeName);
 
-    Optional<LobbyMembership> findByLobbyIdAndAccountId(UUID lobbyId, UUID accountId);
+    Optional<LobbyMembership> findByLobbyIdAndAccountId(Long lobbyId, Long accountId);
 
-    Optional<LobbyMembership> findByLobbyIdAndAccountIdAndActiveTrue(UUID lobbyId, UUID accountId);
+    Optional<LobbyMembership> findByLobbyIdAndAccountIdAndActiveTrue(Long lobbyId, Long accountId);
 
-    List<LobbyMembership> findByLobbyIdAndActiveTrueOrderByTeamNumberAscJoinedAtAsc(UUID lobbyId);
+    List<LobbyMembership> findByLobbyIdAndActiveTrueOrderByTeamNumberAscJoinedAtAsc(Long lobbyId);
 }

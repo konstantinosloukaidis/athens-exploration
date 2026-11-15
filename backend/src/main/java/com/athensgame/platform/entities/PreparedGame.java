@@ -3,7 +3,6 @@ package com.athensgame.platform.entities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.athensgame.platform.models.enums.GameMode;
@@ -11,26 +10,26 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
-import jakarta.persistence.PostLoad;
-import jakarta.persistence.PostPersist;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
-import org.springframework.data.domain.Persistable;
 
 @Entity
 @Table(name = "prepared_games", schema = "athens")
-public class PreparedGame implements Persistable<UUID> {
+public class PreparedGame {
 
     @Id
-    private UUID id;
-
-    @Transient
-    private boolean newEntity = true;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "prepared_games_id_gen")
+    @SequenceGenerator(
+            name = "prepared_games_id_gen", sequenceName = "prepared_games_id_seq",
+            schema = "athens", allocationSize = 1)
+    private Long id;
 
     @Column(name = "version", nullable = false)
     private int version;
@@ -63,9 +62,8 @@ public class PreparedGame implements Persistable<UUID> {
     }
 
     public PreparedGame(
-            UUID id, int version, Mode mode, String title,
+            int version, Mode mode, String title,
             String description, boolean available, boolean demo) {
-        this.id = id;
         this.version = version;
         this.mode = mode;
         this.title = title;
@@ -82,24 +80,8 @@ public class PreparedGame implements Persistable<UUID> {
         questions.add(question);
     }
 
-    public UUID id() {
+    public Long id() {
         return id;
-    }
-
-    @Override
-    public UUID getId() {
-        return id;
-    }
-
-    @Override
-    public boolean isNew() {
-        return newEntity;
-    }
-
-    @PostLoad
-    @PostPersist
-    private void markNotNew() {
-        newEntity = false;
     }
 
     public int version() {
@@ -153,7 +135,7 @@ public class PreparedGame implements Persistable<UUID> {
         List<PreparedLocation> locations = threads.stream()
                 .flatMap(thread -> thread.locations().stream())
                 .toList();
-        Set<UUID> locationIds = locations.stream().map(PreparedLocation::id).collect(Collectors.toSet());
+        Set<Long> locationIds = locations.stream().map(PreparedLocation::id).collect(Collectors.toSet());
         return mode().equals(GameMode.CITY)
                 && threads.size() == 2
                 && threads.get(0).position() == 1
@@ -166,7 +148,7 @@ public class PreparedGame implements Persistable<UUID> {
                         question.location() != null && location.id().equals(question.location().id())));
     }
 
-    private boolean validCityQuestion(PreparedQuestion question, Set<UUID> locationIds) {
+    private boolean validCityQuestion(PreparedQuestion question, Set<Long> locationIds) {
         PreparedLocation location = question.location();
         return question.game() != null && id.equals(question.game().id())
                 && location != null && location.isComplete()

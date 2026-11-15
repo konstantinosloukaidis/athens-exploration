@@ -1,6 +1,5 @@
 package com.athensgame.platform.entities;
 
-import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,7 +15,7 @@ public class AccountRole {
 
     @Id
     @Column(name = "account_id", nullable = false)
-    private UUID accountId;
+    private Long accountId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "role_id", nullable = false)

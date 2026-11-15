@@ -1,7 +1,5 @@
 package com.athensgame.platform;
 
-import java.util.UUID;
-
 import com.athensgame.platform.models.PreparedGameSnapshot;
 import com.athensgame.platform.services.PreparedGameService;
 import org.junit.jupiter.api.Test;
@@ -13,8 +11,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Testcontainers
 class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
 
-    private static final UUID CITY_ID = UUID.fromString("30000000-0000-0000-0000-000000000001");
-    private static final UUID MUSEUM_ID = UUID.fromString("30000000-0000-0000-0000-000000000002");
+    private static final String CITY_TITLE = "The Marble Messenger";
+    private static final String MUSEUM_TITLE = "The Archivist's Cabinet";
 
     @Test
     void catalogIsAuthenticatedAndModeFiltered() throws Exception {
@@ -32,15 +30,18 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
                     .doesNotContain("\"en\":", "\"el\":")
                     .doesNotContain("\"mode\":\"museum\"", "answer", "latitude", "longitude", "aiGenerated");
             assertThat(user.get("/api/games?mode=other").statusCode()).isEqualTo(400);
+            long cityId = idByTitle(database, "prepared_games", CITY_TITLE);
+            long museumId = idByTitle(database, "prepared_games", MUSEUM_TITLE);
+            assertThat(catalog.body()).contains("\"id\":" + cityId).doesNotContain("\"id\":\"");
 
-            var details = user.get("/api/games/" + CITY_ID);
+            var details = user.get("/api/games/" + cityId);
             assertThat(details.statusCode()).isEqualTo(200);
             assertThat(details.body())
                     .contains("\"version\":1", "\"demo\":true", "optionalFollowUpsUnscored",
                             "\"title\":\"The Marble Messenger\"")
                     .doesNotContain("\"en\":", "\"el\":")
                     .doesNotContain("answer", "latitude", "longitude", "aiGenerated", "provenance");
-            assertThat(user.get("/api/games/" + MUSEUM_ID).body()).contains("\"questionCount\":5");
+            assertThat(user.get("/api/games/" + museumId).body()).contains("\"questionCount\":5");
         }
     }
 
@@ -50,37 +51,38 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
         try (var context = start(database, "local", "prepared-game-fixtures");
              var connection = connect(database)) {
             var user = login(context, "user@athens.test");
+            long cityId = idByTitle(database, "prepared_games", CITY_TITLE);
             try (var statement = connection.createStatement()) {
-                statement.executeUpdate("UPDATE athens.prepared_games SET available = FALSE WHERE id = '" + CITY_ID + "'");
+                statement.executeUpdate("UPDATE athens.prepared_games SET available = FALSE WHERE id = " + cityId);
             }
-            assertThat(user.get("/api/games/" + CITY_ID).statusCode()).isEqualTo(404);
+            assertThat(user.get("/api/games/" + cityId).statusCode()).isEqualTo(404);
             try (var statement = connection.createStatement()) {
-                statement.executeUpdate("UPDATE athens.prepared_games SET available = TRUE WHERE id = '" + CITY_ID + "'");
+                statement.executeUpdate("UPDATE athens.prepared_games SET available = TRUE WHERE id = " + cityId);
                 statement.executeUpdate("""
                         UPDATE athens.prepared_questions SET prompt = ''
-                        WHERE game_id = '%s' AND position = 1
-                        """.formatted(CITY_ID));
+                        WHERE game_id = %d AND position = 1
+                        """.formatted(cityId));
             }
-            assertThat(user.get("/api/games/" + CITY_ID).statusCode()).isEqualTo(404);
-            assertThat(user.get("/api/games?mode=city").body()).doesNotContain(CITY_ID.toString());
+            assertThat(user.get("/api/games/" + cityId).statusCode()).isEqualTo(404);
+            assertThat(user.get("/api/games?mode=city").body()).doesNotContain("\"id\":" + cityId);
         }
     }
 
     @Test
     void cityLocationsRequireCompleteLinkedQuestions() throws Exception {
-        assertCityUnavailableAfterMutation("""
+        assertCityUnavailableAfterMutation(cityId -> """
                 DELETE FROM athens.prepared_questions
-                WHERE game_id = '%s' AND location_id = (
+                WHERE game_id = %d AND location_id = (
                     SELECT l.id
                     FROM athens.prepared_locations l
                     JOIN athens.prepared_threads t ON t.id = l.thread_id
-                    WHERE l.game_id = '%s' AND t.position = 1 AND l.position = 1
+                    WHERE l.game_id = %d AND t.position = 1 AND l.position = 1
                 )
-                """.formatted(CITY_ID, CITY_ID));
-        assertCityUnavailableAfterMutation("""
+                """.formatted(cityId, cityId));
+        assertCityUnavailableAfterMutation(cityId -> """
                 UPDATE athens.prepared_questions SET location_id = NULL
-                WHERE game_id = '%s' AND position = 1
-                """.formatted(CITY_ID));
+                WHERE game_id = %d AND position = 1
+                """.formatted(cityId));
     }
 
     @Test
@@ -89,32 +91,35 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
         try (var context = start(database, "local", "prepared-game-fixtures");
              var connection = connect(database)) {
             var user = login(context, "user@athens.test");
+            long cityId = idByTitle(database, "prepared_games", CITY_TITLE);
             try (var statement = connection.createStatement()) {
-                statement.executeUpdate("UPDATE athens.prepared_games SET demo = FALSE WHERE id = '" + CITY_ID + "'");
+                statement.executeUpdate("UPDATE athens.prepared_games SET demo = FALSE WHERE id = " + cityId);
             }
-            assertThat(user.get("/api/games?mode=city").body()).doesNotContain(CITY_ID.toString());
-            assertThat(user.get("/api/games/" + CITY_ID).statusCode()).isEqualTo(404);
+            assertThat(user.get("/api/games?mode=city").body()).doesNotContain("\"id\":" + cityId);
+            assertThat(user.get("/api/games/" + cityId).statusCode()).isEqualTo(404);
             try (var statement = connection.createStatement()) {
                 statement.executeUpdate("""
-                        UPDATE athens.prepared_locations SET site_validated = TRUE WHERE game_id = '%s'
-                        """.formatted(CITY_ID));
+                        UPDATE athens.prepared_locations SET site_validated = TRUE WHERE game_id = %d
+                        """.formatted(cityId));
             }
-            assertThat(user.get("/api/games?mode=city").body()).contains(CITY_ID.toString());
-            assertThat(user.get("/api/games/" + CITY_ID).statusCode()).isEqualTo(200);
+            assertThat(user.get("/api/games?mode=city").body()).contains("\"id\":" + cityId);
+            assertThat(user.get("/api/games/" + cityId).statusCode()).isEqualTo(200);
         }
     }
 
     @Test
     void productionExcludesDemoFixtures() throws Exception {
         String database = createDatabase();
+        long cityId;
         try (var fixtures = start(database, "local", "prepared-game-fixtures")) {
+            cityId = idByTitle(database, "prepared_games", CITY_TITLE);
             assertThat(login(fixtures, "user@athens.test").get("/api/games?mode=city").body())
-                    .contains(CITY_ID.toString());
+                    .contains("\"id\":" + cityId);
         }
         try (var production = start(database, "production")) {
             var user = login(production, "user@athens.test");
-            assertThat(user.get("/api/games?mode=city").body()).doesNotContain(CITY_ID.toString());
-            assertThat(user.get("/api/games/" + CITY_ID).statusCode()).isEqualTo(404);
+            assertThat(user.get("/api/games?mode=city").body()).doesNotContain("\"id\":" + cityId);
+            assertThat(user.get("/api/games/" + cityId).statusCode()).isEqualTo(404);
         }
     }
 
@@ -123,7 +128,7 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
         String database = createDatabase();
         try (var context = start(database, "local", "prepared-game-fixtures")) {
             PreparedGameService service = context.getBean(PreparedGameService.class);
-            PreparedGameSnapshot city = service.freezeAvailable(CITY_ID, 1);
+            PreparedGameSnapshot city = service.freezeAvailable(idByTitle(database, "prepared_games", CITY_TITLE), 1);
             assertThat(city.mode()).isEqualTo(com.athensgame.platform.models.enums.GameMode.CITY);
             assertThat(city.rules().city().locationsPerThread()).containsExactly(2, 1);
             assertThat(city.threads()).extracting(thread -> thread.locations().size()).containsExactly(2, 1);
@@ -135,7 +140,7 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
             });
             assertThatThrownBy(() -> city.threads().clear()).isInstanceOf(UnsupportedOperationException.class);
 
-            PreparedGameSnapshot museum = service.freezeAvailable(MUSEUM_ID, 1);
+            PreparedGameSnapshot museum = service.freezeAvailable(idByTitle(database, "prepared_games", MUSEUM_TITLE), 1);
             assertThat(museum.mode()).isEqualTo(com.athensgame.platform.models.enums.GameMode.MUSEUM);
             assertThat(museum.questions()).hasSize(5);
             assertThat(museum.questions()).allSatisfy(question -> {
@@ -152,49 +157,54 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
              var connection = connect(database);
              var statement = connection.createStatement()) {
             statement.executeUpdate("""
-                    UPDATE athens.prepared_games SET title = 'Preserved catalog row' WHERE id = '%s'
-                    """.formatted(CITY_ID));
+                    UPDATE athens.prepared_games SET description = 'Preserved catalog row' WHERE title = '%s'
+                    """.formatted(CITY_TITLE));
             statement.executeUpdate("""
                     UPDATE athens.lobbies
-                    SET title = 'Preserved lobby state',
+                    SET capacity = 7,
                         status_id = (SELECT id FROM athens.lobby_statuses WHERE name = 'PLAYING')
-                    WHERE id = '00000000-0000-0000-0000-000000000201'
+                    WHERE title = 'Fixture: City - Shared Play'
                     """);
         }
         try (var second = start(database, "local", "prepared-game-fixtures", "lobby-fixtures");
              var connection = connect(database);
              var statement = connection.createStatement()) {
             try (var result = statement.executeQuery("""
-                    SELECT title FROM athens.prepared_games WHERE id = '%s'
-                    """.formatted(CITY_ID))) {
+                    SELECT description FROM athens.prepared_games WHERE title = '%s'
+                    """.formatted(CITY_TITLE))) {
                 assertThat(result.next()).isTrue();
                 assertThat(result.getString(1)).isEqualTo("Preserved catalog row");
             }
             try (var result = statement.executeQuery("""
-                    SELECT l.title, s.name
+                    SELECT l.capacity, s.name
                     FROM athens.lobbies l JOIN athens.lobby_statuses s ON s.id = l.status_id
-                    WHERE l.id = '00000000-0000-0000-0000-000000000201'
+                    WHERE l.title = 'Fixture: City - Shared Play'
                     """)) {
                 assertThat(result.next()).isTrue();
-                assertThat(result.getString(1)).isEqualTo("Preserved lobby state");
+                assertThat(result.getInt(1)).isEqualTo(7);
                 assertThat(result.getString(2)).isEqualTo("PLAYING");
             }
             try (var result = statement.executeQuery("SELECT count(*) FROM athens.prepared_games")) {
                 assertThat(result.next()).isTrue();
                 assertThat(result.getInt(1)).isEqualTo(2);
             }
+            try (var result = statement.executeQuery("SELECT count(*) FROM athens.lobbies")) {
+                assertThat(result.next()).isTrue();
+                assertThat(result.getInt(1)).isEqualTo(4);
+            }
         }
     }
 
-    private void assertCityUnavailableAfterMutation(String mutation) throws Exception {
+    private void assertCityUnavailableAfterMutation(java.util.function.LongFunction<String> mutation) throws Exception {
         String database = createDatabase();
         try (var context = start(database, "local", "prepared-game-fixtures");
              var connection = connect(database);
              var statement = connection.createStatement()) {
-            statement.executeUpdate(mutation);
+            long cityId = idByTitle(database, "prepared_games", CITY_TITLE);
+            statement.executeUpdate(mutation.apply(cityId));
             var user = login(context, "user@athens.test");
-            assertThat(user.get("/api/games/" + CITY_ID).statusCode()).isEqualTo(404);
-            assertThat(user.get("/api/games?mode=city").body()).doesNotContain(CITY_ID.toString());
+            assertThat(user.get("/api/games/" + cityId).statusCode()).isEqualTo(404);
+            assertThat(user.get("/api/games?mode=city").body()).doesNotContain("\"id\":" + cityId);
         }
     }
 }

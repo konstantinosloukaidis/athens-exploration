@@ -1,6 +1,5 @@
 package com.athensgame.platform.configurations;
 
-import java.util.UUID;
 
 import com.athensgame.platform.entities.Account;
 import com.athensgame.platform.entities.Lobby;
@@ -40,10 +39,10 @@ public class LobbyFixturesConfiguration {
     private static class FixtureRunner implements ApplicationRunner {
 
         private static final Logger log = LoggerFactory.getLogger(FixtureRunner.class);
-        private static final UUID SHARED_CITY = id(201);
-        private static final UUID PERSONAL_CITY = id(202);
-        private static final UUID ADMIN_CITY = id(203);
-        private static final UUID SHARED_MUSEUM = id(204);
+        private static final String SHARED_CITY = "Fixture: City - Shared Play";
+        private static final String PERSONAL_CITY = "Fixture: City - Personal Trail";
+        private static final String ADMIN_CITY = "Fixture: City - Admin Isolation";
+        private static final String SHARED_MUSEUM = "Fixture: Museum - Shared Preview";
 
         private final AccountRepository accounts;
         private final LobbyRepository lobbies;
@@ -78,30 +77,30 @@ public class LobbyFixturesConfiguration {
             LobbyState waiting = states.findByName(LobbyStatus.WAITING.name())
                     .orElseThrow(() -> new IllegalStateException("Lobby status WAITING is missing"));
 
-            seedCity(SHARED_CITY, "Fixture: City - Shared Play", user, admin, city, waiting);
-            seedCity(PERSONAL_CITY, "Fixture: City - Personal Trail", user, null, city, waiting);
-            seedCity(ADMIN_CITY, "Fixture: City - Admin Isolation", admin, null, city, waiting);
+            seedCity(SHARED_CITY, user, admin, city, waiting);
+            seedCity(PERSONAL_CITY, user, null, city, waiting);
+            seedCity(ADMIN_CITY, admin, null, city, waiting);
             seedMuseum(user, admin, museum, waiting);
         }
 
         private void seedCity(
-                UUID id, String title, Account gameMaster, Account player, Mode mode, LobbyState waiting) {
-            if (lobbies.existsById(id)) {
-                log.info("Skipping existing lobby fixture {} without changing it", id);
+                String title, Account gameMaster, Account player, Mode mode, LobbyState waiting) {
+            if (lobbies.existsByTitle(title)) {
+                log.info("Skipping existing lobby fixture {} without changing it", title);
                 return;
             }
-            Lobby lobby = lobbies.saveAndFlush(new Lobby(id, mode, title, waiting, 2));
+            Lobby lobby = lobbies.saveAndFlush(new Lobby(mode, title, waiting, 2));
             memberships.saveAndFlush(new LobbyMembership(
-                    UUID.randomUUID(), lobby, gameMaster.id(), true, true));
+                    lobby, gameMaster.id(), true, true));
             if (player != null) {
                 memberships.saveAndFlush(new LobbyMembership(
-                        UUID.randomUUID(), lobby, player.id(), true, false));
+                        lobby, player.id(), true, false));
             }
-            log.info("Created waiting City lobby fixture {}", id);
+            log.info("Created waiting City lobby fixture {}", lobby.id());
         }
 
         private void seedMuseum(Account user, Account admin, Mode mode, LobbyState waiting) {
-            if (lobbies.existsById(SHARED_MUSEUM)) {
+            if (lobbies.existsByTitle(SHARED_MUSEUM)) {
                 log.info("Skipping existing Museum lobby fixture {} without changing it", SHARED_MUSEUM);
                 return;
             }
@@ -110,15 +109,10 @@ public class LobbyFixturesConfiguration {
                 log.info("Skipping shared Museum lobby fixture because a default account already has a current Museum membership");
                 return;
             }
-            Lobby lobby = lobbies.saveAndFlush(new Lobby(
-                    SHARED_MUSEUM, mode, "Fixture: Museum - Shared Preview", waiting, 2));
-            memberships.saveAndFlush(new LobbyMembership(UUID.randomUUID(), lobby, user.id(), true, true));
-            memberships.saveAndFlush(new LobbyMembership(UUID.randomUUID(), lobby, admin.id(), true, false, true, 2));
-            log.info("Created waiting Museum lobby fixture {}", SHARED_MUSEUM);
-        }
-
-        private static UUID id(long suffix) {
-            return UUID.fromString("00000000-0000-0000-0000-%012d".formatted(suffix));
+            Lobby lobby = lobbies.saveAndFlush(new Lobby(mode, SHARED_MUSEUM, waiting, 2));
+            memberships.saveAndFlush(new LobbyMembership(lobby, user.id(), true, true));
+            memberships.saveAndFlush(new LobbyMembership(lobby, admin.id(), true, false, true, 2));
+            log.info("Created waiting Museum lobby fixture {}", lobby.id());
         }
     }
 }

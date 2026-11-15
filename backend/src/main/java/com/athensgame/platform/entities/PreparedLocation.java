@@ -1,13 +1,15 @@
 package com.athensgame.platform.entities;
 
-import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 @Entity
@@ -15,7 +17,11 @@ import jakarta.persistence.Table;
 public class PreparedLocation {
 
     @Id
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "prepared_locations_id_gen")
+    @SequenceGenerator(
+            name = "prepared_locations_id_gen", sequenceName = "prepared_locations_id_seq",
+            schema = "athens", allocationSize = 1)
+    private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "game_id", nullable = false)
@@ -47,9 +53,8 @@ public class PreparedLocation {
     }
 
     public PreparedLocation(
-            UUID id, PreparedThread thread, int position, double latitude, double longitude,
+            PreparedThread thread, int position, double latitude, double longitude,
             int arrivalRadiusMeters, String clue, boolean siteValidated) {
-        this.id = id;
         this.game = thread.game();
         this.thread = thread;
         this.position = position;
@@ -60,7 +65,7 @@ public class PreparedLocation {
         this.siteValidated = siteValidated;
     }
 
-    public UUID id() {
+    public Long id() {
         return id;
     }
 

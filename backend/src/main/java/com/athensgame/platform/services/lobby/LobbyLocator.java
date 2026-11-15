@@ -1,6 +1,5 @@
 package com.athensgame.platform.services.lobby;
 
-import java.util.UUID;
 
 import com.athensgame.platform.entities.Lobby;
 import com.athensgame.platform.entities.LobbyMembership;
@@ -25,27 +24,27 @@ public class LobbyLocator {
         this.memberships = memberships;
     }
 
-    public void lockAccount(UUID accountId) {
+    public void lockAccount(Long accountId) {
         accounts.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new PlatformException(ErrorCode.ACCOUNT_UNAVAILABLE));
     }
 
-    public Lobby find(UUID lobbyId) {
+    public Lobby find(Long lobbyId) {
         return lobbies.findById(lobbyId)
                 .orElseThrow(() -> new PlatformException(ErrorCode.LOBBY_UNAVAILABLE));
     }
 
-    public Lobby lock(UUID lobbyId) {
+    public Lobby lock(Long lobbyId) {
         return lobbies.findByIdForUpdate(lobbyId)
                 .orElseThrow(() -> new PlatformException(ErrorCode.LOBBY_UNAVAILABLE));
     }
 
-    public LobbyMembership requireMember(UUID lobbyId, UUID accountId) {
+    public LobbyMembership requireMember(Long lobbyId, Long accountId) {
         return memberships.findByLobbyIdAndAccountIdAndActiveTrue(lobbyId, accountId)
                 .orElseThrow(() -> new PlatformException(ErrorCode.LOBBY_UNAVAILABLE));
     }
 
-    public Lobby findForMember(UUID lobbyId, UUID accountId) {
+    public Lobby findForMember(Long lobbyId, Long accountId) {
         Lobby lobby = find(lobbyId);
         requireMember(lobby.id(), accountId);
         return lobby;

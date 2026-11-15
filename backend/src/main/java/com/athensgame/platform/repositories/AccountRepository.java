@@ -2,7 +2,6 @@ package com.athensgame.platform.repositories;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import com.athensgame.platform.entities.Account;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -12,7 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
-public interface AccountRepository extends JpaRepository<Account, UUID> {
+public interface AccountRepository extends JpaRepository<Account, Long> {
 
     @EntityGraph(attributePaths = "roles.role")
     Optional<Account> findByEmail(String email);
@@ -22,5 +21,5 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select account from Account account where account.id = :id")
-    Optional<Account> findByIdForUpdate(@Param("id") UUID id);
+    Optional<Account> findByIdForUpdate(@Param("id") Long id);
 }

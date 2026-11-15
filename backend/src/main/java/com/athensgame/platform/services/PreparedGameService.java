@@ -1,7 +1,6 @@
 package com.athensgame.platform.services;
 
 import java.util.List;
-import java.util.UUID;
 
 import com.athensgame.platform.entities.PreparedGame;
 import com.athensgame.platform.models.PreparedGameDetails;
@@ -13,9 +12,9 @@ public interface PreparedGameService {
 
     List<PreparedGameSummary> findAvailable(GameMode mode);
 
-    PreparedGameDetails findAvailable(UUID gameId);
+    PreparedGameDetails findAvailable(Long gameId);
 
-    PreparedGame requireAvailable(UUID gameId, int version);
+    PreparedGame requireAvailable(Long gameId, int version);
 
-    PreparedGameSnapshot freezeAvailable(UUID gameId, int version);
+    PreparedGameSnapshot freezeAvailable(Long gameId, int version);
 }
