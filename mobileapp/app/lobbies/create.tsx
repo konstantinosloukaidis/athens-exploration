@@ -40,7 +40,7 @@ export default function CreateLobbyRoute() {
 
   useEffect(() => {
     const id = typeof gameId === 'string' && /^[1-9][0-9]*$/.test(gameId) ? Number(gameId) : undefined;
-    if (id !== undefined && games.some((game) => game.id === id)) {
+    if (id !== undefined && Number.isSafeInteger(id) && games.some((game) => game.id === id)) {
       selectGame(id);
     }
   }, [gameId, games, selectGame]);

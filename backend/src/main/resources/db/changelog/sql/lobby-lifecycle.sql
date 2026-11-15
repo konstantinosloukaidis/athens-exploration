@@ -19,6 +19,7 @@ ALTER TABLE athens.lobby_memberships
     ADD COLUMN ready BOOLEAN NOT NULL DEFAULT FALSE,
     ADD COLUMN team_number INTEGER;
 
+-- mode_id = 2 is MUSEUM: fresh-schema IDs depend on CITY being seeded before MUSEUM.
 WITH numbered AS (
     SELECT id,
            CASE WHEN mode_id = 2

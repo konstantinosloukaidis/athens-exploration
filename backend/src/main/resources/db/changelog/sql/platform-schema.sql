@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS athens.lobby_memberships (
     CONSTRAINT lobby_memberships_active_game_master CHECK (NOT is_game_master OR active)
 );
 
+-- mode_id = 2 is MUSEUM: fresh-schema IDs depend on CITY being seeded before MUSEUM.
 CREATE UNIQUE INDEX IF NOT EXISTS lobby_memberships_one_current_museum
     ON athens.lobby_memberships (account_id)
     WHERE mode_id = 2 AND active;

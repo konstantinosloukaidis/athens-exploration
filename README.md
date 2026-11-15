@@ -78,12 +78,15 @@ If you change `API_PORT`, use that port in host-side HTTP commands.
 
 Liquibase applies one idempotent PostgreSQL baseline and records it in
 `public.databasechangelog`. Add later schema changes as new changesets in
-`db.changelog-master.yaml`; keep the baseline unchanged after it has been applied.
-Existing account, role, session and lobby data is preserved. JPA validates the
+`db.changelog-master.yaml`; keep changesets unchanged once applied to shared databases.
+Domain IDs are sequence-generated BIGINT values (JSON numbers). The existing SQL
+scripts were edited in place for fresh schemas only, so databases created with the
+earlier UUID IDs must be recreated. Session and invitation-token UUID strings are
+unchanged. JPA validates the
 mapped schema at startup without changing it, and open-session-in-view is
 disabled. Session schema auto-initialization is disabled.
-Roles, game modes and lobby statuses use UUID lookup tables and foreign keys,
-mapped through JPA relationships.
+Roles, game modes and lobby statuses use sequence-generated BIGINT lookup tables
+and foreign keys, mapped through JPA relationships.
 
 ## Authentication API
 
