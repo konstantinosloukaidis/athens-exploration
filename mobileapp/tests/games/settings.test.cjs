@@ -25,7 +25,7 @@ const overrides = {
 };
 
 const game = {
-  id: '00000000-0000-4000-8000-000000000001',
+  id: 9007199254740991,
   version: 2,
   mode: 'city',
   title: 'Prepared backend game',

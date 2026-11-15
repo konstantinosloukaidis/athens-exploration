@@ -1,5 +1,5 @@
 export type Account = {
-  id: string;
+  id: number;
   email: string;
 };
 

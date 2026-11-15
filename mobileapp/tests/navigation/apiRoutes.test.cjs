@@ -7,7 +7,7 @@ const loadModule = require('../helpers/loadModule.cjs');
 const root = path.resolve(__dirname, '../..');
 
 const game = {
-  id: '00000000-0000-4000-8000-000000000001',
+  id: 9007199254740991,
   version: 3,
   mode: 'city',
   title: 'Prepared game',
@@ -32,7 +32,7 @@ function baseOverrides(state, calls) {
         push: (href) => calls.push(href),
         replace: (href) => calls.push(href),
       }),
-      useLocalSearchParams: () => ({ gameId: game.id }),
+      useLocalSearchParams: () => ({ gameId: String(game.id) }),
       Redirect: 'Redirect',
     },
     react: {
