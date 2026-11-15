@@ -24,6 +24,11 @@ type LobbyRoomScreenProps = {
   onStart(): void;
 };
 
+const statusKeys: Record<string, string> = {
+  waiting: 'lobbyRoom.statusWaiting',
+  inRoute: 'lobbyRoom.statusInRoute',
+};
+
 export default function LobbyRoomScreen({
   details,
   game: loadedGame,
@@ -78,7 +83,9 @@ export default function LobbyRoomScreen({
         </>
       )}
 
+      {loading && <Text style={sharedStyles.body}>{t('lobbyRoom.loading')}</Text>}
       <Card style={styles.section}>
+        <DetailRow icon="schedule" label={t('lobbyRoom.status')} value={t(statusKeys[details.status] ?? 'lobbyRoom.statusUnknown')} />
         <Text style={sharedStyles.label}>{t('lobbyRoom.game')}</Text>
         {game ? (
           <>
@@ -87,7 +94,6 @@ export default function LobbyRoomScreen({
               <Badge label={t(`lobbies.${game.mode}Tab`)} tone="highlight" />
               <Badge label={t('lobbyRoom.version', { version: game.version })} />
             </View>
-            <DetailRow icon="schedule" label={t('lobbyRoom.status')} value={details.status} />
             <DetailRow
               icon="timer"
               label={t('gameSettings.duration')}
@@ -146,7 +152,7 @@ export default function LobbyRoomScreen({
         <Notice
           icon="flag"
           title={t('lobbyRoom.started')}
-          description={details.playSessionId !== null ? t('lobbyRoom.session', { id: details.playSessionId }) : ''}
+          description={details.playSessionId !== null ? t('lobbyRoom.session', { id: details.playSessionId }) : t('lobbyRoom.startedNoSession')}
         />
       )}
       {mutationError && <Notice icon="error" title={t('api.requestFailedTitle')} description={mutationError} tone="error" />}

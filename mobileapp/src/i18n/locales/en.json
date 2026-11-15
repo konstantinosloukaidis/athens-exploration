@@ -121,7 +121,11 @@
     "session": "Session #{{id}}",
     "unconfigured": "This lobby has no selected prepared game.",
     "versionUnavailable": "The selected game version is unavailable.",
-    "status": "Status"
+    "status": "Status",
+    "startedNoSession": "The lobby started, but the session ID is not available yet.",
+    "statusWaiting": "Waiting to start",
+    "statusInRoute": "In progress",
+    "statusUnknown": "Unknown status"
   },
   "lobbies": {
     "title": "My Expeditions",
