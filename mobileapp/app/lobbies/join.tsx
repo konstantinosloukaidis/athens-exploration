@@ -36,6 +36,10 @@ export default function JoinLobbyRoute() {
           setJoining(false);
         }
       }}
+      onBack={() => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/lobbies');
+      }}
     />
   );
 }

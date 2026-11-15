@@ -1,21 +1,22 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
-import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import InputField from '../../components/InputField';
 import Notice from '../../components/Notice';
 import { sharedStyles } from '../../theme/styles';
 import { joinLobbyStyles as styles } from './joinLobby.styles';
+import PageHeading from "../../components/PageHeading";
 
 type JoinLobbyScreenProps = {
   joining: boolean;
   error?: string;
   onJoin(invitationToken: string): void;
+  onBack(): void;
 };
 
-export default function JoinLobbyScreen({ joining, error, onJoin }: JoinLobbyScreenProps) {
+export default function JoinLobbyScreen({ joining, error, onJoin, onBack }: JoinLobbyScreenProps) {
   const { t } = useTranslation();
   const [invitationToken, setInvitationToken] = useState('');
 
@@ -27,11 +28,13 @@ export default function JoinLobbyScreen({ joining, error, onJoin }: JoinLobbyScr
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.introduction}>
-          <Badge label={t('joinLobby.dispatch')} tone="success" style={styles.dispatch} />
-          <Text style={[sharedStyles.heading, styles.title]}>{t('joinLobby.title')}</Text>
-          <Text style={[sharedStyles.body, styles.body]}>{t('joinLobby.description')}</Text>
-        </View>
+        <PageHeading
+            backLabel={t('gameCatalog.back')}
+            onBack={onBack}
+            badge={t('joinLobby.dispatch')}
+            title={t('joinLobby.title')}
+            description={t('joinLobby.description')}
+        />
 
         <Card style={styles.form}>
           <InputField
