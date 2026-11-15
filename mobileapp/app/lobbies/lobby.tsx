@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../src/api/client';
 import { GamesApi } from '../../src/api/games';
@@ -26,6 +26,8 @@ export default function LobbyRoomRoute() {
   const [mutating, setMutating] = useState(false);
   const [mutationError, setMutationError] = useState<string>();
   const [retryVersion, setRetryVersion] = useState(0);
+  const mutatingRef = useRef(false);
+  const routeIdRef = useRef<number | undefined>(undefined);
 
   const requestError = (error: unknown) => error instanceof ApiError
     ? t('api.requestFailed', { status: error.status })
@@ -34,6 +36,9 @@ export default function LobbyRoomRoute() {
   useEffect(() => {
     if (!validId || id === undefined) return;
     let active = true;
+    routeIdRef.current = id;
+    mutatingRef.current = false;
+    setMutating(false);
     useLobbyStore.getState().clear();
     setLoading(true);
     setLoadError(undefined);
@@ -57,6 +62,7 @@ export default function LobbyRoomRoute() {
     })();
     return () => {
       active = false;
+      routeIdRef.current = undefined;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gamesApi, id, lobbiesApi, retryVersion, t, validId]);
@@ -64,11 +70,13 @@ export default function LobbyRoomRoute() {
   if (!validId || id === undefined) return <Redirect href="/lobbies" />;
 
   const mutate = async (request: () => Promise<LobbyDetails>) => {
-    if (mutating) return;
+    if (mutatingRef.current) return;
+    mutatingRef.current = true;
     setMutating(true);
     setMutationError(undefined);
     try {
       const response = await request();
+      if (routeIdRef.current !== id) return;
       const stored = useLobbyStore.getState().game;
       if (response.game?.id !== stored?.id || response.game?.version !== stored?.version) {
         setMutationError(t('lobbyRoom.versionUnavailable'));
@@ -76,16 +84,20 @@ export default function LobbyRoomRoute() {
       }
       useLobbyStore.getState().updateDetails(response);
     } catch (error: unknown) {
-      setMutationError(requestError(error));
+      if (routeIdRef.current === id) setMutationError(requestError(error));
     } finally {
-      setMutating(false);
+      if (routeIdRef.current === id) {
+        mutatingRef.current = false;
+        setMutating(false);
+      }
     }
   };
 
+  const current = details?.id === id;
   return (
     <LobbyRoomScreen
-      details={details}
-      game={game}
+      details={current ? details : null}
+      game={current ? game : null}
       currentAccountId={accountId ?? 0}
       loading={loading}
       loadError={loadError}
