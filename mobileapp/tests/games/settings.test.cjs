@@ -94,7 +94,7 @@ test('settings render backend-provided values and allow lobby creation', () => {
     .map((element) => element.props.children);
   assert.ok(values.includes('3 Threads'));
   assert.ok(values.includes('5 Sites'));
-  assert.ok(values.includes('45 min maximum'));
+  assert.ok(values.includes('45 λεπτά μέγιστο'));
   assert.ok(values.includes('4 players'));
   assert.ok(values.includes('2 active threads'));
   assert.ok(values.includes('Each team has 2 players (2 teams)'));
