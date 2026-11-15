@@ -49,7 +49,7 @@
 - Join Lobby submits a backend `invitationToken`. Human passcode lookup and
   arbitrary invite-link resolution are not implemented; do not show sample
   lookup success/error cards or imply those formats are supported.
-- Create Lobby fetches `/api/games?mode=city`, uses returned UUIDs and settings,
+- Create Lobby fetches `/api/games?mode=city`, uses returned numeric (sequence-generated BIGINT) IDs and settings,
   then loads the selected game's details and creates through `/api/lobbies`.
   Do not restore catalog fixtures or invent missing image/location content.
   Only backend-supported prepared-game fields may appear in catalog/settings.

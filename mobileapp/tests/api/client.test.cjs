@@ -315,7 +315,7 @@ test('a domain 401 from an older revision preserves the newer account and select
   });
   const { client, state, gameSetup, lobbyMode } = sessionClientWithState();
   const request = client.get('/api/lobbies');
-  const account = { id: 'new-account', email: 'new@example.test' };
+  const account = { id: 42, email: 'new@example.test' };
   state.setSession(account, 'authenticated');
   release();
   await assert.rejects(request);
