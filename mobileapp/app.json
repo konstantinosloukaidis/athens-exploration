@@ -5,6 +5,10 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "athens-history-game",
-    "plugins": ["expo-router"]
+    "plugins": ["expo-router", "expo-location"],
+    "locales": {
+      "en": "./src/i18n/native/en.json",
+      "el": "./src/i18n/native/el.json"
+    }
   }
 }

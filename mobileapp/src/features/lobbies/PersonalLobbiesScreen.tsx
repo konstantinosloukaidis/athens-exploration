@@ -50,7 +50,7 @@ export default function PersonalLobbiesScreen({
           <Text style={[sharedStyles.body, styles.subtitle]}>{t('lobbies.subtitle')}</Text>
         </View>
         {!loading && !error && (
-          <Badge label={t('lobbies.activeCount', { count: lobbies.length })} tone="highlight" style={styles.activeCount} />
+          <Badge label={t('lobbies.activeCount', { count: lobbies.filter((lobby) => lobby.status !== 'finished').length })} tone="highlight" style={styles.activeCount} />
         )}
       </View>
 

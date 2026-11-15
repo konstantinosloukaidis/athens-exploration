@@ -6,7 +6,7 @@ import Card from '../../components/Card';
 import Notice from '../../components/Notice';
 import { sharedStyles } from '../../theme/styles';
 import type { PreviewLocationId, PreviewThread, PreviewThreadId } from './previewData';
-import { threadSelectionOverviewStyles as styles } from './threadSelectionOverview.styles';
+import { threadSelectionOverviewStyles as styles } from '../expedition/threadSelectionOverview.styles';
 
 type ThreadSelectionOverviewScreenProps = {
   activeThreadId: PreviewThreadId;

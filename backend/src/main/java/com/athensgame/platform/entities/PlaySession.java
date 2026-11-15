@@ -3,6 +3,7 @@ package com.athensgame.platform.entities;
 import java.time.OffsetDateTime;
 
 import com.athensgame.platform.models.PlaySessionSnapshot;
+import com.athensgame.platform.models.PlaySessionProgress;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -35,6 +36,10 @@ public class PlaySession extends AuditedEntity {
     @Column(name = "snapshot", nullable = false, columnDefinition = "jsonb")
     private PlaySessionSnapshot snapshot;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "progress", nullable = false, columnDefinition = "jsonb")
+    private PlaySessionProgress progress = new PlaySessionProgress();
+
     @Column(name = "started_at", nullable = false)
     private OffsetDateTime startedAt;
 
@@ -62,6 +67,14 @@ public class PlaySession extends AuditedEntity {
 
     public PlaySessionSnapshot snapshot() {
         return snapshot;
+    }
+
+    public PlaySessionProgress progress() {
+        return progress;
+    }
+
+    public void progress(PlaySessionProgress progress) {
+        this.progress = progress;
     }
 
     public OffsetDateTime startedAt() {

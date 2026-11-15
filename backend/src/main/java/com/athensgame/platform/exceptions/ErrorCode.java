@@ -19,7 +19,15 @@ public enum ErrorCode {
     LOBBY_NOT_STARTABLE(HttpStatus.CONFLICT, "Lobby cannot be started"),
     PLAYERS_MISSING(HttpStatus.CONFLICT, "Both Players must join before start"),
     PLAYERS_NOT_READY(HttpStatus.CONFLICT, "Both Players must be ready before start"),
-    NO_GAME_SELECTED(HttpStatus.CONFLICT, "Lobby has no selected prepared game");
+    NO_GAME_SELECTED(HttpStatus.CONFLICT, "Lobby has no selected prepared game"),
+    PLAY_SESSION_UNAVAILABLE(HttpStatus.NOT_FOUND, "City play session is unavailable"),
+    PLAY_SESSION_CLOSED(HttpStatus.CONFLICT, "This play session has ended"),
+    THREAD_UNAVAILABLE(HttpStatus.CONFLICT, "Choose an unfinished thread"),
+    LOCATION_UNAVAILABLE(HttpStatus.CONFLICT, "This is not the current location"),
+    ARRIVAL_NOT_VERIFIED(HttpStatus.CONFLICT, "You have not reached this location yet"),
+    FOLLOW_UP_UNAVAILABLE(HttpStatus.CONFLICT, "This follow-up or answer is unavailable"),
+    FOLLOW_UP_ANSWERED(HttpStatus.CONFLICT, "This follow-up has already been answered"),
+    LOCATIONS_INCOMPLETE(HttpStatus.CONFLICT, "Complete all locations before finishing");
 
     private final HttpStatus status;
     private final String message;

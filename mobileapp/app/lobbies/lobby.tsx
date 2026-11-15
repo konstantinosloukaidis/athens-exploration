@@ -1,4 +1,4 @@
-import { Redirect, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../src/api/client';
@@ -12,12 +12,14 @@ import { useLobbyStore } from '../../src/stores/lobbyStore';
 export default function LobbyRoomRoute() {
   const { lobbyId } = useLocalSearchParams();
   const { t } = useTranslation();
+  const router = useRouter();
   const id = typeof lobbyId === 'string' && /^[1-9][0-9]*$/.test(lobbyId) ? Number(lobbyId) : undefined;
   const validId = id !== undefined && Number.isSafeInteger(id);
   const lobbiesApi = useMemo(() => new LobbiesApi(getSessionClient()), []);
   const accountId = useAuthStore((state) => state.account?.id);
   const details = useLobbyStore((state) => state.details);
   const setDetails = useLobbyStore((state) => state.setDetails);
+  const playSessionId = details?.game?.mode === 'city' ? details.playSessionId : null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -52,6 +54,9 @@ export default function LobbyRoomRoute() {
       onRetry={() => request(() => lobbiesApi.details(id))}
       onSetReadiness={(ready) => request(() => lobbiesApi.setReadiness(id, ready))}
       onStart={() => request(() => lobbiesApi.start(id))}
+      onEnter={playSessionId
+        ? () => router.push({ pathname: '/play/threads', params: { sessionId: playSessionId } })
+        : undefined}
     />
   );
 }

@@ -37,7 +37,8 @@ public class LobbyServiceImpl implements LobbyService {
                 .findFirst()
                 .orElseThrow();
         int playerCount = Math.toIntExact(lobby.memberships().stream().filter(LobbyMembership::active).count());
-        String status = lobby.status() == LobbyStatus.PLAYING ? "inRoute" : "waiting";
+        String status = lobby.status() == LobbyStatus.PLAYING ? "inRoute"
+                : lobby.status() == LobbyStatus.FINISHED ? "finished" : "waiting";
         return new LobbySummary(
                 lobby.id(), lobby.title(), status, playerCount, lobby.capacity(), currentMembership.gameMaster());
     }

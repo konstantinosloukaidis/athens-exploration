@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Allow Athens History Game to verify your arrival at expedition locations."
+  }
+}

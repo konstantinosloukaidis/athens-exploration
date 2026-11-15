@@ -32,6 +32,10 @@ export default function RootLayout() {
         <Stack.Screen name="lobbies/join" />
         <Stack.Screen name="lobbies/lobby" />
         <Stack.Screen name="lobbies/settings/[gameId]" />
+        <Stack.Screen name="play/threads" />
+        <Stack.Screen name="play/clue" />
+        <Stack.Screen name="play/follow-ups" />
+        <Stack.Screen name="play/finish" />
         <Stack.Screen name="preview/lobby" />
         <Stack.Screen name="preview/threads" />
         <Stack.Screen name="preview/clue" />
@@ -40,7 +44,7 @@ export default function RootLayout() {
       </Stack.Protected>
     </Stack>
   );
-  const activeTab = pathname.startsWith('/lobbies') || pathname.startsWith('/preview') ? 'lobbies' : 'explore';
+  const activeTab = pathname.startsWith('/lobbies') || pathname.startsWith('/preview') || pathname.startsWith('/play') ? 'lobbies' : 'explore';
   return account ? (
     <AppChrome activeTab={activeTab}>
       {screens}
