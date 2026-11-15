@@ -118,7 +118,7 @@ assert.equal(store.getState().started, true);
 - [ ] Add the City-only Personal Lobbies preview action with copy stating it opens a sample and does not create/join a real lobby. Pass a navigation callback; do not alter Create, Join, or lobby-list data.
 - [ ] Wire the entry to `/preview/lobby`; defer route registration until the route containers exist in Task 7.
 - [ ] Verify `en.json` and `el.json` contain matching keys throughout `expeditionPreview`.
-- [ ] Add tests proving the preview entry does not add sample data to API lobby lists, Museum does not show the City preview entry, routes are session-protected, and the entry navigates locally.
+- [ ] Add tests proving the preview entry does not add sample data to API lobby lists, Museum does not show the City preview entry, and the entry targets `/preview/lobby`.
 - [ ] Run `node --test tests/expeditionPreview/store.test.cjs tests/lobbies/dataScreens.test.cjs tests/navigation/routes.test.cjs` from `mobileapp/`.
 - [ ] Commit only foundation files as `feat: add local City expedition preview flow`.
 
@@ -251,6 +251,7 @@ when available, and explicit Finish. Completing locations must not auto-finish.
 - [ ] Ensure returning to thread overview and switching away/back preserves progress. After simulated arrival, route to an unlocked unanswered follow-up if present; otherwise return to overview, or open Finish after the third location.
 - [ ] After answering/skipping a follow-up, route to overview unless all three locations are complete. From Finish, permit reopening any unlocked unanswered follow-up. Call `finish()` only from its explicit button.
 - [ ] Test the five route transitions and confirm no route imports or invokes `src/api/*`, `fetch`, geolocation, or persistence.
+- [ ] Verify all five preview routes are session-protected in `tests/navigation/routes.test.cjs`.
 - [ ] Run `node --test tests/expeditionPreview/*.test.cjs tests/lobbies/dataScreens.test.cjs tests/navigation/routes.test.cjs` from `mobileapp/`.
 - [ ] Run `npm run typecheck` from `mobileapp/`.
 - [ ] Run `npx expo export --platform ios` from `mobileapp/`.
