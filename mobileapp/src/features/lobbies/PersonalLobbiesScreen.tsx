@@ -19,6 +19,7 @@ type PersonalLobbiesScreenProps = {
   onSelectMode(mode: LobbyMode): void;
   onCreateLobby?: () => void;
   onJoinLobby?: () => void;
+  onPreviewExpedition?: () => void;
   onOpenLobby?: (lobby: LobbySummary) => void;
   onRetry?(): void;
 };
@@ -31,6 +32,7 @@ export default function PersonalLobbiesScreen({
   onSelectMode,
   onCreateLobby,
   onJoinLobby,
+  onPreviewExpedition,
   onOpenLobby,
   onRetry,
 }: PersonalLobbiesScreenProps) {
@@ -67,6 +69,18 @@ export default function PersonalLobbiesScreen({
         <Button label={t('lobbies.create')} icon="add" iconSize={20} onPress={onCreateLobby} style={styles.action} />
         <Button label={t('lobbies.join')} icon="vpn-key" variant="outline" onPress={onJoinLobby} style={styles.action} />
       </View>
+      {mode === 'city' && onPreviewExpedition && (
+        <View style={styles.previewAction}>
+          <Button
+            label={t('lobbies.previewCity')}
+            icon="visibility"
+            variant="outline"
+            onPress={onPreviewExpedition}
+            style={styles.action}
+          />
+          <Text style={[sharedStyles.body, styles.previewDescription]}>{t('lobbies.previewDescription')}</Text>
+        </View>
+      )}
 
       {loading ? (
         <Text style={sharedStyles.body}>{t('api.loading')}</Text>

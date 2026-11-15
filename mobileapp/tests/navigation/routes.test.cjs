@@ -159,6 +159,16 @@ test('lobby buttons open Join in either mode and the catalog only in City mode',
   }
 });
 
+test('City preview entry opens the local preview route without an API action', () => {
+  const { component: Route, calls } = load('app/lobbies/index.tsx', {}, { mode: 'city' });
+  const route = Route();
+  const buttons = nodes(route.type(route.props)).filter((node) => node.type.name === 'Button');
+  const preview = buttons.find((button) => button.props.label === 'lobbies.previewCity');
+  assert.ok(preview);
+  preview.props.onPress();
+  assert.equal(calls[0], '/preview/lobby');
+});
+
 test('switching lobby mode updates state without navigating', () => {
   const { component: Route, calls } = load('app/lobbies/index.tsx');
   Route().props.onSelectMode('museum');
