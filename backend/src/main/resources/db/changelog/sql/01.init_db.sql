@@ -1,7 +1,7 @@
 DROP TABLE IF EXISTS
     athens.spring_session_attributes,
     athens.play_sessions,
-    athens.lobby_memberships,
+    athens.lobby_account,
     athens.lobbies,
     athens.prepared_answer_options,
     athens.prepared_questions,
@@ -18,7 +18,7 @@ CASCADE;
 
 DROP SEQUENCE IF EXISTS
     athens.play_sessions_id_seq,
-    athens.lobby_memberships_id_seq,
+    athens.lobby_account_id_seq,
     athens.lobbies_id_seq,
     athens.prepared_answer_options_id_seq,
     athens.prepared_questions_id_seq,
@@ -38,7 +38,7 @@ CREATE SEQUENCE athens.roles_id_seq INCREMENT BY 1;
 CREATE SEQUENCE athens.game_modes_id_seq INCREMENT BY 1;
 CREATE SEQUENCE athens.lobby_statuses_id_seq INCREMENT BY 1;
 CREATE SEQUENCE athens.lobbies_id_seq INCREMENT BY 1;
-CREATE SEQUENCE athens.lobby_memberships_id_seq INCREMENT BY 1;
+CREATE SEQUENCE athens.lobby_account_id_seq INCREMENT BY 1;
 CREATE SEQUENCE athens.prepared_games_id_seq INCREMENT BY 1;
 CREATE SEQUENCE athens.prepared_threads_id_seq INCREMENT BY 1;
 CREATE SEQUENCE athens.prepared_locations_id_seq INCREMENT BY 1;
@@ -50,7 +50,16 @@ CREATE TABLE athens.accounts (
     id BIGINT PRIMARY KEY DEFAULT nextval('athens.accounts_id_seq'),
     email VARCHAR(320) NOT NULL UNIQUE,
     password_hash VARCHAR(60) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by VARCHAR(50) NOT NULL DEFAULT 'system',
+    last_modified_date TIMESTAMP,
+    last_modified_by VARCHAR(50)
+);
+
+CREATE TABLE athens.account_details (
+    account_id BIGINT PRIMARY KEY REFERENCES athens.accounts (id) ON DELETE CASCADE,
+    username VARCHAR(50) NOT NULL UNIQUE,
     active BOOLEAN NOT NULL DEFAULT TRUE,
     created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_by VARCHAR(50) NOT NULL DEFAULT 'system',
@@ -106,11 +115,6 @@ CREATE TABLE athens.spring_session (
     max_inactive_interval INT NOT NULL,
     expiry_time BIGINT NOT NULL,
     principal_name VARCHAR(100),
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by VARCHAR(50) NOT NULL DEFAULT 'system',
-    last_modified_date TIMESTAMP,
-    last_modified_by VARCHAR(50),
     CONSTRAINT spring_session_pk PRIMARY KEY (primary_id)
 );
 
@@ -118,11 +122,6 @@ CREATE TABLE athens.spring_session_attributes (
     session_primary_id CHAR(36) NOT NULL,
     attribute_name VARCHAR(200) NOT NULL,
     attribute_bytes BYTEA NOT NULL,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by VARCHAR(50) NOT NULL DEFAULT 'system',
-    last_modified_date TIMESTAMP,
-    last_modified_by VARCHAR(50),
     CONSTRAINT spring_session_attributes_pk PRIMARY KEY (session_primary_id, attribute_name),
     CONSTRAINT spring_session_attributes_fk
         FOREIGN KEY (session_primary_id)
@@ -138,6 +137,7 @@ CREATE TABLE athens.prepared_games (
     description TEXT NOT NULL,
     available BOOLEAN NOT NULL DEFAULT FALSE,
     demo BOOLEAN NOT NULL DEFAULT FALSE,
+    premium BOOLEAN NOT NULL DEFAULT FALSE,
     active BOOLEAN NOT NULL DEFAULT TRUE,
     created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_by VARCHAR(50) NOT NULL DEFAULT 'system',
@@ -237,8 +237,8 @@ CREATE TABLE athens.lobbies (
         CHECK ((selected_game_id IS NULL) = (selected_game_version IS NULL))
 );
 
-CREATE TABLE athens.lobby_memberships (
-    id BIGINT PRIMARY KEY DEFAULT nextval('athens.lobby_memberships_id_seq'),
+CREATE TABLE athens.lobby_account (
+    id BIGINT PRIMARY KEY DEFAULT nextval('athens.lobby_account_id_seq'),
     lobby_id BIGINT NOT NULL,
     account_id BIGINT NOT NULL REFERENCES athens.accounts (id) ON DELETE CASCADE,
     mode_id BIGINT NOT NULL REFERENCES athens.game_modes (id),
@@ -251,12 +251,12 @@ CREATE TABLE athens.lobby_memberships (
     created_by VARCHAR(50) NOT NULL DEFAULT 'system',
     last_modified_date TIMESTAMP,
     last_modified_by VARCHAR(50),
-    CONSTRAINT lobby_memberships_lobby_mode_fk
+    CONSTRAINT lobby_account_lobby_mode_fk
         FOREIGN KEY (lobby_id, mode_id)
         REFERENCES athens.lobbies (id, mode_id)
         ON DELETE CASCADE,
-    CONSTRAINT lobby_memberships_unique_account_lobby UNIQUE (account_id, lobby_id),
-    CONSTRAINT lobby_memberships_active_game_master CHECK (NOT is_game_master OR active)
+    CONSTRAINT lobby_account_unique_account_lobby UNIQUE (account_id, lobby_id),
+    CONSTRAINT lobby_account_active_game_master CHECK (NOT is_game_master OR active)
 );
 
 CREATE TABLE athens.play_sessions (
@@ -278,15 +278,15 @@ CREATE INDEX spring_session_ix2 ON athens.spring_session (expiry_time);
 CREATE INDEX spring_session_ix3 ON athens.spring_session (principal_name);
 CREATE INDEX spring_session_attributes_ix1 ON athens.spring_session_attributes (session_primary_id);
 
-CREATE UNIQUE INDEX lobby_memberships_one_current_museum
-    ON athens.lobby_memberships (account_id)
+CREATE UNIQUE INDEX lobby_account_one_current_museum
+    ON athens.lobby_account (account_id)
     WHERE mode_id = 2 AND active;
-CREATE UNIQUE INDEX lobby_memberships_one_game_master
-    ON athens.lobby_memberships (lobby_id)
+CREATE UNIQUE INDEX lobby_account_one_game_master
+    ON athens.lobby_account (lobby_id)
     WHERE is_game_master;
-CREATE INDEX lobby_memberships_account_mode_active
-    ON athens.lobby_memberships (account_id, mode_id)
+CREATE INDEX lobby_account_account_mode_active
+    ON athens.lobby_account (account_id, mode_id)
     WHERE active;
 CREATE UNIQUE INDEX lobbies_invitation_token_key
     ON athens.lobbies (invitation_token)
-    WHERE status_id = 1;
+    WHERE active IS TRUE;
