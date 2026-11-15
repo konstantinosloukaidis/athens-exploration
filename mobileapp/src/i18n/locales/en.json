@@ -125,7 +125,19 @@
     "startedNoSession": "The lobby started, but the session ID is not available yet.",
     "statusWaiting": "Waiting to start",
     "statusInRoute": "In progress",
-    "statusUnknown": "Unknown status"
+    "statusUnknown": "Unknown status",
+    "cityMode": "City Exploration",
+    "museumMode": "Museum",
+    "duration": "Duration Cap",
+    "capacity": "Player Capacity",
+    "capacityValue": "{{count}} players",
+    "party": "Team Structure",
+    "partyValue": "Each team has {{players}} players ({{teams}} teams)",
+    "activeThreads": "Active Thread Limit",
+    "activeThreadValue_one": "{{count}} active thread",
+    "activeThreadValue_other": "{{count}} active threads",
+    "questions": "Questions",
+    "questionCount": "{{count}}"
   },
   "lobbies": {
     "title": "My Expeditions",
