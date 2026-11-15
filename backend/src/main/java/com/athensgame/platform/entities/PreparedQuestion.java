@@ -19,7 +19,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "prepared_questions", schema = "athens")
-public class PreparedQuestion {
+public class PreparedQuestion extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "prepared_questions_id_gen")

@@ -23,6 +23,6 @@ public interface LobbyRepository extends JpaRepository<Lobby, Long> {
     @Query("select lobby from Lobby lobby where lobby.id = :id")
     Optional<Lobby> findByIdForUpdate(@Param("id") Long id);
 
-    @Query("select lobby.id from Lobby lobby where lobby.invitationToken = :invitationToken")
+    @Query("select lobby.id from Lobby lobby where lobby.invitationToken = :invitationToken and lobby.active = true")
     Optional<Long> findLobbyIdByInvitationToken(@Param("invitationToken") String invitationToken);
 }

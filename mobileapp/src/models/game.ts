@@ -25,6 +25,7 @@ type PreparedGameBase = {
   title: string;
   description: string;
   demo: boolean;
+  premium: boolean;
 };
 
 export type PreparedCityGame = PreparedGameBase & {

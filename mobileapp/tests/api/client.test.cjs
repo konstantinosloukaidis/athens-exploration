@@ -56,9 +56,9 @@ test('auth preserves form encoding, session cookies and fresh CSRF tokens', asyn
 });
 
 test('domain clients return the backend DTOs and keep personal lobbies scoped by mode', async (t) => {
-  const account = { id: 1, email: 'explorer@example.test' };
+  const account = { id: 1, email: 'explorer@example.test', username: null };
   const lobby = { id: 8, title: 'Sample lobby', status: 'waiting', playerCount: 1, capacity: 2, isGameMaster: true };
-  const summary = { ...account, role: 'USER' };
+  const summary = { ...account, username: 'explorer', role: 'USER' };
   const { auth, lobbies, admin, calls } = setup(t, [
     Response.json(account),
     Response.json([lobby]), Response.json([]), Response.json([summary]),
@@ -83,6 +83,7 @@ test('prepared-game clients use mode-filtered catalog and numeric detail endpoin
     title: 'Prepared game',
     description: 'Backend description',
     demo: true,
+    premium: true,
     settings: {
       durationMinutes: 30,
       playerCapacity: 2,
@@ -123,7 +124,7 @@ test('lobby creation and joining send backend request fields with fresh CSRF tok
     csrf('join-csrf'), Response.json(lobby),
   ]);
   assert.deepEqual(await lobbies.create({ gameId: game.id, version: game.version, followUpsEnabled: true }), lobby);
-  assert.deepEqual(await lobbies.join('invitation-token'), lobby);
+  assert.deepEqual(await lobbies.join('AB12CD34'), lobby);
   assert.deepEqual(calls.map((call) => call.url), [
     `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies`,
     `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/join`,
@@ -136,7 +137,7 @@ test('lobby creation and joining send backend request fields with fresh CSRF tok
     followUpsEnabled: true,
   });
   assert.equal(calls[3].options.headers.get('X-CSRF-TOKEN'), 'join-csrf');
-  assert.deepEqual(JSON.parse(calls[3].options.body), { invitationToken: 'invitation-token' });
+  assert.deepEqual(JSON.parse(calls[3].options.body), { invitationToken: 'AB12CD34' });
 });
 
 test('lobby write failures reject with the backend status instead of empty success data', async (t) => {
@@ -149,7 +150,7 @@ test('lobby write failures reject with the backend status instead of empty succe
     (error) => error instanceof ApiError && error.status === 500,
   );
   await assert.rejects(
-    lobbies.join('invalid-token'),
+    lobbies.join('INVALID9'),
     (error) => error instanceof ApiError && error.status === 400,
   );
 });
@@ -271,7 +272,7 @@ function sessionClientWithState() {
   const originalUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
   process.env.EXPO_PUBLIC_API_BASE_URL = baseUrl;
   const state = {
-    account: { id: 2, email: 'old@example.test' },
+    account: { id: 2, email: 'old@example.test', username: null },
     status: 'authenticated',
     revision: 3,
     setSession(account, status) {
@@ -315,7 +316,7 @@ test('a domain 401 from an older revision preserves the newer account and select
   });
   const { client, state, gameSetup, lobbyMode } = sessionClientWithState();
   const request = client.get('/api/lobbies');
-  const account = { id: 42, email: 'new@example.test' };
+  const account = { id: 42, email: 'new@example.test', username: null };
   state.setSession(account, 'authenticated');
   release();
   await assert.rejects(request);

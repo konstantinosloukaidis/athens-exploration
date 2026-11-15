@@ -8,7 +8,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 // Serialized in HTTP sessions; package/class changes require a session migration.
-public record AccountUserDetails(Long id, String email, String passwordHash, List<String> roles)
+public record AccountUserDetails(Long id, String email, String passwordHash, List<String> roles, String username)
         implements UserDetails, Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -32,7 +32,7 @@ public record AccountUserDetails(Long id, String email, String passwordHash, Lis
 
     @Override
     public String getUsername() {
-        return email;
+        return username;
     }
 
     @Override

@@ -1,6 +1,6 @@
 package com.athensgame.platform.entities;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -12,12 +12,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "accounts", schema = "athens")
-public class Account {
+public class Account extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "accounts_id_gen")
@@ -33,8 +34,8 @@ public class Account {
     @Column(name = "password_hash", nullable = false, length = 60)
     private String passwordHash;
 
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
-    private OffsetDateTime createdAt;
+    @OneToOne(mappedBy = "account", fetch = FetchType.LAZY)
+    private AccountDetails details;
 
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "account_id", referencedColumnName = "id", insertable = false, updatable = false)
@@ -57,6 +58,14 @@ public class Account {
 
     public List<AccountRole> roles() {
         return roles;
+    }
+
+    public String username() {
+        return details == null ? null : details.username();
+    }
+
+    public LocalDateTime createdAt() {
+        return createdDate();
     }
 
     @Override

@@ -17,7 +17,9 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
     @Test
     void catalogIsAuthenticatedAndModeFiltered() throws Exception {
         String database = createDatabase();
-        try (var context = start(database, "local", "prepared-game-fixtures")) {
+        try (var context = start(database, "local", "prepared-game-fixtures");
+             var connection = connect(database);
+             var statement = connection.createStatement()) {
             assertThat(anonymousGet(context, "/api/games?mode=city").statusCode()).isEqualTo(401);
             var user = login(context, "user@athens.test");
             assertThat(user.get("/api/games").statusCode()).isEqualTo(400);
@@ -37,11 +39,32 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
             var details = user.get("/api/games/" + cityId);
             assertThat(details.statusCode()).isEqualTo(200);
             assertThat(details.body())
-                    .contains("\"version\":1", "\"demo\":true", "optionalFollowUpsUnscored",
+                    .contains("\"version\":1", "\"demo\":true", "\"premium\":false", "optionalFollowUpsUnscored",
                             "\"title\":\"The Marble Messenger\"")
                     .doesNotContain("\"en\":", "\"el\":")
                     .doesNotContain("answer", "latitude", "longitude", "aiGenerated", "provenance");
             assertThat(user.get("/api/games/" + museumId).body()).contains("\"questionCount\":5");
+            statement.executeUpdate("UPDATE athens.prepared_games SET premium = TRUE WHERE id = " + cityId);
+            assertThat(user.get("/api/games?mode=city").body()).contains("\"premium\":true");
+            assertThat(user.get("/api/games/" + cityId).body()).contains("\"premium\":true");
+        }
+    }
+
+    @Test
+    void premiumIsMappedToCatalogAndDetails() throws Exception {
+        String database = createDatabase();
+        try (var context = start(database, "local", "prepared-game-fixtures");
+             var connection = connect(database)) {
+            long cityId = idByTitle(database, "prepared_games", CITY_TITLE);
+            try (var statement = connection.createStatement()) {
+                statement.executeUpdate("UPDATE athens.prepared_games SET premium = TRUE WHERE id = " + cityId);
+            }
+            var games = context.getBean(PreparedGameService.class);
+            assertThat(games.findAvailable(com.athensgame.platform.models.enums.GameMode.CITY))
+                    .filteredOn(game -> game.id().equals(cityId))
+                    .singleElement()
+                    .satisfies(game -> assertThat(game.premium()).isTrue());
+            assertThat(games.findAvailable(cityId).premium()).isTrue();
         }
     }
 

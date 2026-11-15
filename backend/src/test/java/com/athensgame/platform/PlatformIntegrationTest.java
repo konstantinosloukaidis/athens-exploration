@@ -25,7 +25,13 @@ import java.util.regex.Pattern;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
 
+import com.athensgame.platform.entities.Lobby;
 import com.athensgame.platform.models.AccountSummary;
+import com.athensgame.platform.models.enums.GameMode;
+import com.athensgame.platform.models.enums.LobbyStatus;
+import com.athensgame.platform.repositories.LobbyRepository;
+import com.athensgame.platform.repositories.LobbyStateRepository;
+import com.athensgame.platform.repositories.ModeRepository;
 import com.athensgame.platform.services.AccountService;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
@@ -70,12 +76,12 @@ class PlatformIntegrationTest {
             var response = readiness(context);
             assertThat(response.statusCode()).isEqualTo(200);
             assertThat(response.body()).isEqualTo("{\"status\":\"UP\"}");
-            assertThat(baselineChangeCount(connection)).isEqualTo(1);
+            assertThat(baselineChangeCount(connection)).isEqualTo(2);
             try (var statement = connection.createStatement()) {
                 var tables = statement.executeQuery(
                         "SELECT count(*) FROM pg_tables WHERE schemaname = 'athens'");
                 tables.next();
-                assertThat(tables.getInt(1)).isEqualTo(15);
+                assertThat(tables.getInt(1)).isEqualTo(16);
                 var indexes = statement.executeQuery("""
                         SELECT count(*) FROM pg_indexes
                         WHERE schemaname = 'athens'
@@ -107,7 +113,7 @@ class PlatformIntegrationTest {
         }
         try (var context = start(database, Map.of()); var connection = connect(database)) {
             assertThat(readiness(context).statusCode()).isEqualTo(200);
-            assertThat(baselineChangeCount(connection)).isEqualTo(1);
+            assertThat(baselineChangeCount(connection)).isEqualTo(2);
             try (var statement = connection.createStatement();
                  var result = statement.executeQuery("SELECT id FROM athens.persistence_probe")) {
                 assertThat(result.next()).isTrue();
@@ -117,7 +123,7 @@ class PlatformIntegrationTest {
     }
 
     @Test
-    void databaseBaselineCanBeReappliedWithoutOverwritingExistingRows() throws Exception {
+    void databaseBaselineIsNotReappliedOnRestart() throws Exception {
         String database = createDatabase();
         long accountId;
         long lobbyId;
@@ -154,14 +160,13 @@ class PlatformIntegrationTest {
             }
             lobbyId = insertLobby(connection, "CITY", "Preserved progress", "PLAYING", 2, OffsetDateTime.now());
             insertMembership(connection, lobbyId, accountId, "CITY", false, false);
-            statement.execute("DELETE FROM public.databasechangelog WHERE id = 'platform-schema'");
         }
 
         try (var context = start(database, Map.of());
              var connection = connect(database);
              var statement = connection.createStatement()) {
             assertThat(readiness(context).statusCode()).isEqualTo(200);
-            assertThat(baselineChangeCount(connection)).isEqualTo(1);
+            assertThat(baselineChangeCount(connection)).isEqualTo(2);
             try (var result = statement.executeQuery("""
                     SELECT password_hash FROM athens.accounts WHERE email = 'preserved@athens.test'
                     """)) {
@@ -193,7 +198,7 @@ class PlatformIntegrationTest {
                 assertThat(result.getString("status")).isEqualTo("PLAYING");
             }
             try (var result = statement.executeQuery("""
-                    SELECT active FROM athens.lobby_memberships
+                    SELECT active FROM athens.lobby_account
                     WHERE lobby_id = %d AND account_id = %d
                     """.formatted(lobbyId, accountId))) {
                 assertThat(result.next()).isTrue();
@@ -242,6 +247,27 @@ class PlatformIntegrationTest {
                     lookupId(connection, "game_modes", "CITY"), unknown))
                     .isInstanceOfSatisfying(java.sql.SQLException.class,
                             error -> assertThat(error.getSQLState()).isEqualTo("23503"));
+        }
+    }
+
+    @Test
+    void invitationTokensMatchEightCharacterColumnAndIgnoreInactiveLobbies() throws Exception {
+        String database = createDatabase();
+        try (var context = start(database, Map.of()); var connection = connect(database)) {
+            var mode = context.getBean(ModeRepository.class).findByName(GameMode.CITY.name()).orElseThrow();
+            var waiting = context.getBean(LobbyStateRepository.class)
+                    .findByName(LobbyStatus.WAITING.name()).orElseThrow();
+            Lobby lobby = context.getBean(LobbyRepository.class)
+                    .saveAndFlush(new Lobby(mode, "Token persistence", waiting, 2));
+            String token = lobby.invitationToken();
+            assertThat(token).hasSize(8).matches("[A-Za-z0-9_-]{8}");
+            assertThat(context.getBean(LobbyRepository.class).findLobbyIdByInvitationToken(token))
+                    .contains(lobby.id());
+            try (var update = connection.prepareStatement("UPDATE athens.lobbies SET active = FALSE WHERE id = ?")) {
+                update.setLong(1, lobby.id());
+                assertThat(update.executeUpdate()).isEqualTo(1);
+            }
+            assertThat(context.getBean(LobbyRepository.class).findLobbyIdByInvitationToken(token)).isEmpty();
         }
     }
 
@@ -305,7 +331,7 @@ class PlatformIntegrationTest {
                     "spring.liquibase.change-log", changelog.toUri().toString())))
                     .hasStackTraceContaining("type \"invalid_type\" does not exist");
             try (var connection = connect(database)) {
-                assertThat(baselineChangeCount(connection)).isEqualTo(1);
+                assertThat(baselineChangeCount(connection)).isEqualTo(2);
                 try (var statement = connection.createStatement();
                      var result = statement.executeQuery("SELECT id FROM athens.persistence_probe")) {
                     assertThat(result.next()).isTrue();
@@ -326,7 +352,7 @@ class PlatformIntegrationTest {
              var connection = connect(database);
              var statement = connection.createStatement()) {
             assertThat(readiness(context).statusCode()).isEqualTo(200);
-            statement.execute("ALTER TABLE athens.accounts DROP COLUMN created_at");
+            statement.execute("ALTER TABLE athens.accounts DROP COLUMN created_date");
         }
         assertThatThrownBy(() -> start(database, Map.of()))
                 .hasStackTraceContaining("Schema validation");
@@ -350,10 +376,20 @@ class PlatformIntegrationTest {
             var user = accounts.loadUserByUsername(" USER@ATHENS.TEST ");
             assertThat(user.email()).isEqualTo("user@athens.test");
             assertThat(user.roles()).isEmpty();
+            assertThat(user.username()).isNull();
+            statement.execute("""
+                    INSERT INTO athens.account_details (account_id, username)
+                    SELECT id, 'athena' FROM athens.accounts WHERE email = 'user@athens.test'
+                    """);
+            var userWithDetails = accounts.loadUserByUsername("user@athens.test");
+            assertThat(userWithDetails.username()).isEqualTo("athena");
             assertThat(accounts.findAllSummaries())
                     .filteredOn(summary -> summary.email().equals("user@athens.test"))
-                    .extracting(AccountSummary::role)
-                    .containsExactly((String) null);
+                    .singleElement()
+                    .satisfies(summary -> {
+                        assertThat(summary.role()).isNull();
+                        assertThat(summary.username()).isEqualTo("athena");
+                    });
             assertThat(user.toString()).doesNotContain(user.passwordHash());
         }
     }
@@ -379,7 +415,11 @@ class PlatformIntegrationTest {
                     "spring.liquibase.change-log", changelog.toUri().toString())))
                     .hasStackTraceContaining("Validation Failed");
             try (var connection = connect(database); var statement = connection.createStatement()) {
-                assertThat(baselineChangeCount(connection)).isEqualTo(1);
+                try (var changes = statement.executeQuery(
+                        "SELECT count(*) FROM public.databasechangelog WHERE id = 'probe'")) {
+                    assertThat(changes.next()).isTrue();
+                    assertThat(changes.getInt(1)).isEqualTo(1);
+                }
                 var result = statement.executeQuery("""
                         SELECT count(*) FROM information_schema.columns
                         WHERE table_schema = 'athens' AND table_name = 'changelog_probe'
@@ -410,8 +450,10 @@ class PlatformIntegrationTest {
             assertThat(get(user, port, "/api/lobbies").statusCode()).isEqualTo(400);
             assertThat(get(user, port, "/api/lobbies?mode=").statusCode()).isEqualTo(400);
             assertThat(get(user, port, "/api/lobbies?mode=invalid").statusCode()).isEqualTo(400);
-            assertThat(get(user, port, "/api/lobbies?mode=city").body()).isEqualTo("[]");
-            assertThat(get(user, port, "/api/lobbies?mode=museum").body()).isEqualTo("[]");
+            assertThat(get(user, port, "/api/lobbies?mode=city").body())
+                    .contains("Sample: City - Waiting", "Sample: City - Playing");
+            assertThat(get(user, port, "/api/lobbies?mode=museum").body())
+                    .contains("Sample: Museum - Waiting");
             try (var connection = connect(database); var statement = connection.createStatement()) {
                 statement.execute("DROP TABLE athens.lobbies CASCADE");
             }
@@ -434,6 +476,9 @@ class PlatformIntegrationTest {
         long adminId;
         try (var connection = connect(database); var context = start(database, Map.of(
                 "spring.jpa.properties.hibernate.generate_statistics", true))) {
+            try (var statement = connection.createStatement()) {
+                statement.execute("DELETE FROM athens.lobbies WHERE title LIKE 'Sample:%'");
+            }
             {
                 userId = accountId(connection, "user@athens.test");
                 adminId = accountId(connection, "admin@athens.test");
@@ -498,6 +543,9 @@ class PlatformIntegrationTest {
             throws Exception {
         String database = createDatabase();
         try (var context = start(database, Map.of()); var connection = connect(database)) {
+            try (var statement = connection.createStatement()) {
+                statement.execute("DELETE FROM athens.lobbies WHERE title LIKE 'Sample:%'");
+            }
             long userId = accountId(connection, "user@athens.test");
             long firstCity = insertLobby(connection, "CITY", "City One", "WAITING", 2, OffsetDateTime.now());
             long secondCity = insertLobby(connection, "CITY", "City Two", "WAITING", 2, OffsetDateTime.now());
@@ -511,16 +559,16 @@ class PlatformIntegrationTest {
             insertMembership(connection, secondMuseum, userId, "MUSEUM", false, false);
             insertMembership(connection, thirdMuseum, userId, "MUSEUM", false, false);
             assertThatThrownBy(() -> insertMembership(connection, fourthMuseum, userId, "MUSEUM", true, false))
-                    .hasMessageContaining("lobby_memberships_one_current_museum");
+                    .hasMessageContaining("lobby_account_one_current_museum");
 
             long adminId = accountId(connection, "admin@athens.test");
             assertThatThrownBy(() -> insertMembership(connection, firstCity, adminId, "MUSEUM", true, false))
-                    .hasMessageContaining("lobby_memberships_lobby_mode_fk");
+                    .hasMessageContaining("lobby_account_lobby_mode_fk");
             assertThatThrownBy(() -> insertMembership(connection, secondCity, adminId, "CITY", false, true))
-                    .hasMessageContaining("lobby_memberships_active_game_master");
+                    .hasMessageContaining("lobby_account_active_game_master");
             assertThatThrownBy(() -> insertMembership(connection, firstCity,
                     adminId, "CITY", true, true))
-                    .hasMessageContaining("lobby_memberships_one_game_master");
+                    .hasMessageContaining("lobby_account_one_game_master");
         }
     }
 
@@ -528,35 +576,36 @@ class PlatformIntegrationTest {
     void lobbyFixturesAreOptInAndPreserveExistingProgressOnRestart() throws Exception {
         String database = createDatabase();
         try (var context = start(database, Map.of())) {
-            assertThat(countRows("athens.lobbies", database)).isZero();
+            assertThat(countRows("athens.lobbies", database)).isEqualTo(4);
         }
         try (var context = start(database, Map.of(), "local")) {
-            assertThat(countRows("athens.lobbies", database)).isZero();
+            assertThat(countRows("athens.lobbies", database)).isEqualTo(4);
         }
         String fixtureOnlyDatabase = createDatabase();
         try (var context = start(fixtureOnlyDatabase, Map.of(), "lobby-fixtures")) {
-            assertThat(countRows("athens.lobbies", fixtureOnlyDatabase)).isZero();
+            assertThat(countRows("athens.lobbies", fixtureOnlyDatabase)).isEqualTo(4);
         }
         try (var context = start(database, Map.of(), "local", "lobby-fixtures")) {
-            assertThat(countRows("athens.lobbies", database)).isEqualTo(4);
-            assertThat(countRows("athens.lobby_memberships", database)).isEqualTo(6);
+            assertThat(countRows("athens.lobbies", database)).isEqualTo(7);
+            assertThat(countRows("athens.lobby_account", database)).isEqualTo(8);
             try (var connection = connect(database); var statement = connection.createStatement()) {
                 try (var result = statement.executeQuery(
                         "SELECT count(*) FROM athens.lobbies "
                                 + "JOIN athens.lobby_statuses ON lobby_statuses.id = lobbies.status_id "
                                 + "WHERE lobby_statuses.name = 'WAITING'")) {
                     result.next();
-                    assertThat(result.getInt(1)).isEqualTo(4);
+                    assertThat(result.getInt(1)).isEqualTo(5);
                 }
                 try (var result = statement.executeQuery("""
                         SELECT count(*) FILTER (WHERE game_modes.name = 'CITY') AS city,
                                count(*) FILTER (WHERE game_modes.name = 'MUSEUM') AS museum
-                        FROM athens.lobby_memberships
-                        JOIN athens.game_modes ON game_modes.id = lobby_memberships.mode_id
-                        WHERE account_id = (SELECT id FROM athens.accounts WHERE email = 'user@athens.test') AND active
+                        FROM athens.lobby_account
+                        JOIN athens.game_modes ON game_modes.id = lobby_account.mode_id
+                        WHERE account_id = (SELECT id FROM athens.accounts WHERE email = 'user@athens.test')
+                          AND lobby_account.active
                         """)) {
                     result.next();
-                    assertThat(result.getInt("city")).isEqualTo(2);
+                    assertThat(result.getInt("city")).isEqualTo(4);
                     assertThat(result.getInt("museum")).isEqualTo(1);
                 }
                 statement.execute("""
@@ -566,7 +615,7 @@ class PlatformIntegrationTest {
                         WHERE lobbies.title = 'Fixture: City - Shared Play'
                         """);
                 statement.execute("""
-                        UPDATE athens.lobby_memberships
+                        UPDATE athens.lobby_account
                         SET active = FALSE
                         WHERE lobby_id = (SELECT id FROM athens.lobbies WHERE title = 'Fixture: City - Shared Play')
                           AND account_id = (SELECT id FROM athens.accounts WHERE email = 'admin@athens.test')
@@ -574,7 +623,7 @@ class PlatformIntegrationTest {
             }
         }
         try (var context = start(database, Map.of(), "local", "lobby-fixtures")) {
-            assertThat(countRows("athens.lobbies", database)).isEqualTo(4);
+            assertThat(countRows("athens.lobbies", database)).isEqualTo(7);
             try (var connection = connect(database); var statement = connection.createStatement();
                  var result = statement.executeQuery("""
                          SELECT capacity, lobby_statuses.name AS status FROM athens.lobbies
@@ -587,7 +636,7 @@ class PlatformIntegrationTest {
             }
             try (var connection = connect(database); var statement = connection.createStatement();
                  var result = statement.executeQuery("""
-                         SELECT active FROM athens.lobby_memberships
+                         SELECT active FROM athens.lobby_account
                          WHERE lobby_id = (SELECT id FROM athens.lobbies WHERE title = 'Fixture: City - Shared Play')
                            AND account_id = (SELECT id FROM athens.accounts WHERE email = 'admin@athens.test')
                          """)) {
@@ -599,7 +648,7 @@ class PlatformIntegrationTest {
             String productionDatabase = createDatabase();
             try (var context = start(
                     productionDatabase, Map.of(), "local", "lobby-fixtures", productionProfile)) {
-                assertThat(countRows("athens.lobbies", productionDatabase)).isZero();
+                assertThat(countRows("athens.lobbies", productionDatabase)).isEqualTo(4);
             }
         }
     }
@@ -607,15 +656,9 @@ class PlatformIntegrationTest {
     @Test
     void lobbyFixturesSkipMuseumWhenDefaultAccountAlreadyHasCurrentMembership() throws Exception {
         String database = createDatabase();
-        try (var context = start(database, Map.of()); var connection = connect(database)) {
-            long existingMuseum = insertLobby(
-                    connection, "MUSEUM", "Existing Museum", "WAITING", 2, OffsetDateTime.now());
-            insertMembership(connection, existingMuseum,
-                    accountId(connection, "user@athens.test"), "MUSEUM", true, false);
-        }
         try (var context = start(database, Map.of(), "local", "lobby-fixtures");
              var connection = connect(database); var statement = connection.createStatement()) {
-            assertThat(countRows("athens.lobbies", database)).isEqualTo(4);
+            assertThat(countRows("athens.lobbies", database)).isEqualTo(7);
             try (var result = statement.executeQuery("""
                     SELECT count(*) FROM athens.lobbies
                     WHERE title = 'Fixture: Museum - Shared Preview'
@@ -759,8 +802,9 @@ class PlatformIntegrationTest {
 
             var identity = get(client, port, "/api/auth/me");
             assertThat(identity.statusCode()).isEqualTo(200);
-            assertThat(identity.body().matches("\\{\"id\":[0-9]+,\"email\":\"user@athens\\.test\"}"))
-                    .as("Identity exposes only account id and email").isTrue();
+            assertThat(identity.body().matches(
+                    "\\{\"id\":[0-9]+,\"email\":\"user@athens\\.test\",\"username\":null}"))
+                    .as("Identity includes a nullable username").isTrue();
 
             var updatedCsrf = csrf(client, port);
             var unknown = login(client, port, "unknown@athens.test", DEMO_USER_PASSWORD, csrfToken(updatedCsrf));
@@ -1119,7 +1163,7 @@ class PlatformIntegrationTest {
     private int baselineChangeCount(Connection connection) throws Exception {
         try (var statement = connection.createStatement();
              var result = statement.executeQuery(
-                     "SELECT count(*) FROM public.databasechangelog WHERE id = 'platform-schema'")) {
+                     "SELECT count(*) FROM public.databasechangelog WHERE id IN ('init-db', 'insert-dummy-db')")) {
             result.next();
             return result.getInt(1);
         }
@@ -1162,7 +1206,7 @@ class PlatformIntegrationTest {
                 """)) {
             statement.setLong(1, modeId);
             statement.setLong(2, statusId);
-            statement.setString(3, UUID.randomUUID().toString());
+            statement.setString(3, UUID.randomUUID().toString().substring(0, 8));
             statement.executeUpdate();
         }
     }
@@ -1185,7 +1229,7 @@ class PlatformIntegrationTest {
             statement.setString(3, status);
             statement.setInt(4, capacity);
             statement.setObject(5, createdAt);
-            statement.setString(6, UUID.randomUUID().toString());
+            statement.setString(6, UUID.randomUUID().toString().substring(0, 8));
             try (var result = statement.executeQuery()) {
                 assertThat(result.next()).isTrue();
                 return result.getLong(1);
@@ -1197,7 +1241,7 @@ class PlatformIntegrationTest {
             Connection connection, long lobbyId, long accountId, String mode, boolean active, boolean gameMaster)
             throws Exception {
         try (var statement = connection.prepareStatement("""
-                INSERT INTO athens.lobby_memberships
+                INSERT INTO athens.lobby_account
                 (lobby_id, account_id, mode_id, active, is_game_master, ready, team_number)
                 VALUES (?, ?, (SELECT id FROM athens.game_modes WHERE name = ?), ?, ?, ?, ?)
                 """)) {

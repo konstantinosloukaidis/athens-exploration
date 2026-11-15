@@ -13,10 +13,10 @@ import jakarta.persistence.LockModeType;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
-    @EntityGraph(attributePaths = "roles.role")
+    @EntityGraph(attributePaths = {"roles.role", "details"})
     Optional<Account> findByEmail(String email);
 
-    @EntityGraph(attributePaths = "roles.role")
+    @EntityGraph(attributePaths = {"roles.role", "details"})
     List<Account> findAllByOrderByEmailAsc();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

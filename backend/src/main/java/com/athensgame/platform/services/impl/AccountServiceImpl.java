@@ -1,5 +1,6 @@
 package com.athensgame.platform.services.impl;
 
+import com.athensgame.platform.entities.AccountRole;
 import java.util.List;
 import java.util.Locale;
 
@@ -38,7 +39,8 @@ public class AccountServiceImpl implements AccountService {
                 .map(account -> new AccountSummary(
                         account.id(),
                         account.email(),
-                        account.roles().stream().findFirst().map(role -> role.role()).orElse(null)))
+                        account.roles().stream().findFirst().map(AccountRole::role).orElse(null),
+                        account.username()))
                 .toList();
     }
 
@@ -47,7 +49,8 @@ public class AccountServiceImpl implements AccountService {
                 account.id(),
                 account.email(),
                 account.passwordHash(),
-                account.roles().stream().map(role -> role.role()).toList());
+                account.roles().stream().map(AccountRole::role).toList(),
+                account.username());
     }
 
     private static String normalizeEmail(String email) {

@@ -18,13 +18,13 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "lobby_memberships", schema = "athens")
-public class LobbyMembership {
+@Table(name = "lobby_account", schema = "athens")
+public class LobbyMembership extends AuditedEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "lobby_memberships_id_gen")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "lobby_account_id_gen")
     @SequenceGenerator(
-            name = "lobby_memberships_id_gen", sequenceName = "lobby_memberships_id_seq",
+            name = "lobby_account_id_gen", sequenceName = "lobby_account_id_seq",
             schema = "athens", allocationSize = 1)
     private Long id;
 
@@ -38,9 +38,6 @@ public class LobbyMembership {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "mode_id", nullable = false)
     private Mode mode;
-
-    @Column(name = "active", nullable = false)
-    private boolean active;
 
     @Column(name = "is_game_master", nullable = false)
     private boolean gameMaster;
@@ -61,7 +58,7 @@ public class LobbyMembership {
         this.lobby = lobby;
         this.accountId = accountId;
         this.mode = lobby.modeReference();
-        this.active = active;
+        active(active);
         this.gameMaster = gameMaster;
         this.ready = lobby.mode() == GameMode.MUSEUM;
         this.teamNumber = 1;
@@ -84,7 +81,7 @@ public class LobbyMembership {
     }
 
     public void requireActive() {
-        if (!active) {
+        if (!active()) {
             throw new PlatformException(ErrorCode.MEMBERSHIP_INACTIVE);
         }
     }
@@ -109,10 +106,6 @@ public class LobbyMembership {
 
     public GameMode mode() {
         return GameMode.valueOf(mode.name());
-    }
-
-    public boolean active() {
-        return active;
     }
 
     public boolean gameMaster() {

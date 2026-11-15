@@ -13,6 +13,7 @@ const game = {
   title: 'Prepared game',
   description: 'Backend description',
   demo: false,
+  premium: false,
   settings: {
     durationMinutes: 45,
     playerCapacity: 2,
@@ -182,10 +183,10 @@ test('successful Museum join selects Museum, refreshes the list, and returns to 
 
   const Route = loadModule(path.join(root, 'app/lobbies/join.tsx'), overrides).default;
   const screen = Route();
-  await screen.props.onJoin('invitation-token');
+  await screen.props.onJoin('AB12CD34');
 
   assert.deepEqual(calls, [
-    { join: 'invitation-token' },
+    { join: 'AB12CD34' },
     { setMode: 'museum' },
     { refreshLobbies: true },
     '/lobbies',

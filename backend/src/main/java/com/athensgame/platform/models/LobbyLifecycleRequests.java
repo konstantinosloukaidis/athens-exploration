@@ -15,7 +15,7 @@ public final class LobbyLifecycleRequests {
             @NotNull Long gameId, @NotNull @Positive Integer version, Boolean followUpsEnabled) {
     }
 
-    public record JoinLobby(@NotBlank @Size(max = 36) String invitationToken) {
+    public record JoinLobby(@NotBlank @Size(max = 8) String invitationToken) {
     }
 
     public record SetReadiness(@NotNull Boolean ready) {

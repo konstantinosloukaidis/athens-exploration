@@ -31,7 +31,10 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
     @Test
     void creationDerivesMembershipAndAuthority() throws Exception {
         String database = createDatabase();
-        try (var context = start(database, "local", "prepared-game-fixtures")) {
+        try (var context = start(database, "local", "prepared-game-fixtures");
+             var connection = connect(database);
+             var statement = connection.createStatement()) {
+            statement.execute("DELETE FROM athens.lobbies WHERE title LIKE 'Sample:%'");
             var user = login(context, "user@athens.test");
             var created = user.post("/api/lobbies", cityRequest(database));
             assertThat(created.statusCode()).isEqualTo(201);
@@ -61,7 +64,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
         String database = createDatabase();
         try (var context = start(database, "local", "prepared-game-fixtures");
              var connection = connect(database)) {
-            var user = login(context, "user@athens.test");
+            var user = login(context, "admin@athens.test");
             long cityGame = idByTitle(database, "prepared_games", CITY_TITLE);
             long museumGame = idByTitle(database, "prepared_games", MUSEUM_TITLE);
             assertThat(user.post("/api/lobbies", """
@@ -79,14 +82,14 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             assertThat(user.post("/api/lobbies", """
                     {"gameId":%d,"version":1}
                     """.formatted(Long.MAX_VALUE)).statusCode()).isEqualTo(404);
-            assertThat(count(connection, "SELECT count(*) FROM athens.lobbies")).isZero();
+            assertThat(count(connection, "SELECT count(*) FROM athens.lobbies")).isEqualTo(4);
             assertThat(user.post("/api/lobbies", """
                     {"gameId":%d,"version":1}
                     """.formatted(museumGame)).statusCode()).isEqualTo(201);
             assertThat(user.post("/api/lobbies", """
                     {"gameId":%d,"version":1}
                     """.formatted(museumGame)).statusCode()).isEqualTo(409);
-            assertThat(count(connection, "SELECT count(*) FROM athens.lobbies")).isEqualTo(1);
+            assertThat(count(connection, "SELECT count(*) FROM athens.lobbies")).isEqualTo(5);
         }
     }
 
@@ -101,11 +104,13 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             JsonNode invitation = JSON.readTree(gm.get("/api/lobbies/" + lobbyId + "/invitation").body());
             String token = invitation.path("invitationToken").asText();
             assertThat(token).isNotBlank();
+            assertThat(token).hasSize(8).matches("[A-Za-z0-9_-]{8}");
             assertThat(invitation.path("invitationToken").isTextual()).isTrue();
             assertThat(invitation.path("lobbyId").isIntegralNumber()).isTrue();
-            assertThat(java.util.UUID.fromString(token)).isNotNull();
 
             var player = login(context, "admin@athens.test");
+            assertThat(player.post("/api/lobbies/join", "{\"invitationToken\":\"123456789\"}").statusCode())
+                    .isEqualTo(400);
             assertThat(player.post("/api/lobbies/join", "{\"invitationToken\":\"invalid\"}").statusCode())
                     .isEqualTo(404);
             var joined = player.post("/api/lobbies/join", "{\"invitationToken\":\"" + token + "\"}");
@@ -115,7 +120,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             assertThat(retry.statusCode()).isEqualTo(200);
             assertThat(JSON.readTree(retry.body()).path("playerCount").asInt()).isEqualTo(2);
             try (var inactive = connection.prepareStatement("""
-                    UPDATE athens.lobby_memberships SET active = FALSE
+                    UPDATE athens.lobby_account SET active = FALSE
                     WHERE lobby_id = ? AND account_id = (SELECT id FROM athens.accounts WHERE email = ?)
                     """)) {
                 inactive.setLong(1, lobbyId);
@@ -125,7 +130,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             assertThat(player.post("/api/lobbies/join", "{\"invitationToken\":\"" + token + "\"}").statusCode())
                     .isEqualTo(409);
             try (var reactivateForTest = connection.prepareStatement("""
-                    UPDATE athens.lobby_memberships SET active = TRUE
+                    UPDATE athens.lobby_account SET active = TRUE
                     WHERE lobby_id = ? AND account_id = (SELECT id FROM athens.accounts WHERE email = ?)
                     """)) {
                 reactivateForTest.setLong(1, lobbyId);
@@ -212,7 +217,10 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
     @Test
     void museumMembershipsAreReadyAndConcurrentCreationCannotExceedLimit() throws Exception {
         String database = createDatabase();
-        try (var context = start(database, "local", "prepared-game-fixtures")) {
+        try (var context = start(database, "local", "prepared-game-fixtures");
+             var connection = connect(database);
+             var statement = connection.createStatement()) {
+            statement.execute("DELETE FROM athens.lobbies WHERE title LIKE 'Sample:%'");
             var user = login(context, "user@athens.test");
             var admin = login(context, "admin@athens.test");
             var results = race(

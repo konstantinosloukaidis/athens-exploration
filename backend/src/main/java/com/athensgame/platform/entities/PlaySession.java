@@ -18,7 +18,7 @@ import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "play_sessions", schema = "athens")
-public class PlaySession {
+public class PlaySession extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "play_sessions_id_gen")

@@ -3,5 +3,6 @@ services:
     ports:
       - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
-      - ./backend/src/main/resources/db/changelog/sql/platform-schema.sql:/docker-entrypoint-initdb.d/platform-schema.sql
+      - ./backend/src/main/resources/db/changelog/sql/01.init_db.sql:/docker-entrypoint-initdb.d/01.init_db.sql
+      - ./backend/src/main/resources/db/changelog/sql/02.insert_dummy_db.sql:/docker-entrypoint-initdb.d/02.insert_dummy_db.sql
 
