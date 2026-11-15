@@ -217,3 +217,18 @@ test('lobby room shows loading, retryable load errors, and mutation errors', () 
   assert.equal(failed.calls.retry, 1);
   assert.ok(room({ mutationError: 'nope' }).tree.some((node) => node.props.description === 'nope'));
 });
+
+test('lobby room localizes status without a game, shows loading with stale details, and a started fallback', () => {
+  const noGame = room({ details: { ...cityLobby, game: null }, game: null });
+  assert.ok(noGame.tree.some((node) => node.props.label === 'lobbyRoom.status' && node.props.value === 'lobbyRoom.statusWaiting'));
+  const unknown = room({ details: { ...cityLobby, status: 'weird' }, game: null });
+  assert.ok(unknown.tree.some((node) => node.props.value === 'lobbyRoom.statusUnknown'));
+  const inRoute = room({ details: { ...cityLobby, status: 'inRoute' } });
+  assert.ok(inRoute.tree.some((node) => node.props.value === 'lobbyRoom.statusInRoute'));
+
+  assert.ok(room({ loading: true }).texts.includes('lobbyRoom.loading'));
+  assert.ok(!room().texts.includes('lobbyRoom.loading'));
+
+  const started = room({ details: { ...cityLobby, status: 'inRoute', playSessionId: null } });
+  assert.ok(started.tree.some((node) => node.props.description === 'lobbyRoom.startedNoSession'));
+});
