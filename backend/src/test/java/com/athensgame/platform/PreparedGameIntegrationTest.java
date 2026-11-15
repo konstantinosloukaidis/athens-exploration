@@ -153,6 +153,7 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
     @Test
     void fixturesAreIdempotentAndPreservePreparedRowsAndLobbies() throws Exception {
         String database = createDatabase();
+        int fixtureLobbies;
         try (var first = start(database, "local", "prepared-game-fixtures", "lobby-fixtures");
              var connection = connect(database);
              var statement = connection.createStatement()) {
@@ -165,6 +166,12 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
                         status_id = (SELECT id FROM athens.lobby_statuses WHERE name = 'PLAYING')
                     WHERE title = 'Fixture: City - Shared Play'
                     """);
+            try (var result = statement.executeQuery(
+                    "SELECT count(*) FROM athens.lobbies WHERE title LIKE 'Fixture:%'")) {
+                assertThat(result.next()).isTrue();
+                fixtureLobbies = result.getInt(1);
+            }
+            assertThat(fixtureLobbies).isPositive();
         }
         try (var second = start(database, "local", "prepared-game-fixtures", "lobby-fixtures");
              var connection = connect(database);
@@ -188,9 +195,10 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
                 assertThat(result.next()).isTrue();
                 assertThat(result.getInt(1)).isEqualTo(2);
             }
-            try (var result = statement.executeQuery("SELECT count(*) FROM athens.lobbies")) {
+            try (var result = statement.executeQuery(
+                    "SELECT count(*) FROM athens.lobbies WHERE title LIKE 'Fixture:%'")) {
                 assertThat(result.next()).isTrue();
-                assertThat(result.getInt(1)).isEqualTo(4);
+                assertThat(result.getInt(1)).isEqualTo(fixtureLobbies);
             }
         }
     }
