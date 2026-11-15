@@ -95,9 +95,9 @@ test('settings render backend-provided values and allow lobby creation', () => {
   assert.ok(values.includes('3 Threads'));
   assert.ok(values.includes('5 Sites'));
   assert.ok(values.includes('45 λεπτά μέγιστο'));
-  assert.ok(values.includes('4 παίκτες'));
-  assert.ok(values.includes('2 ενεργά νήματα'));
-  assert.ok(values.includes('Κάθε ομάδα έχει 2 παίκτες (2 ομάδες)'));
+  assert.ok(values.includes('4 players'));
+  assert.ok(values.includes('2 active threads'));
+  assert.ok(values.includes('Each team has 2 players (2 teams)'));
   const create = elements(tree).find((element) => element.type === 'Pressable'
     && elements(element).some((child) => child.type === 'Text' && child.props.children === en.gameSettings.confirm));
   assert.equal(create.props.disabled, false);
@@ -132,10 +132,11 @@ test('catalog distinguishes empty, loading, and failed request states', () => {
   assert.ok(failed.some((element) => element.props.description === 'Request failed (500)'));
 });
 
-test('locale keys match and Greek keys match', () => {
+test('locale keys match and Greek settings translations remain user-owned', () => {
   function keys(value, prefix = '') {
     return Object.entries(value).flatMap(([key, entry]) => typeof entry === 'object'
       ? keys(entry, `${prefix}${key}.`) : [`${prefix}${key}`]).sort();
   }
   assert.deepEqual(keys(en), keys(el));
+  assert.ok(Object.values(el.gameSettings).every((value) => value === ''));
 });
