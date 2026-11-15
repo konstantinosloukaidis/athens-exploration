@@ -16,6 +16,7 @@ type LobbyCardProps = {
 const statusLabels = {
   waiting: 'lobbies.waiting',
   inRoute: 'lobbies.inRoute',
+  finished: 'lobbies.finished',
 } as const;
 
 export default function LobbyCard({ lobby, onOpenLobby }: LobbyCardProps) {

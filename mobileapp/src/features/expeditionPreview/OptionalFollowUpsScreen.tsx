@@ -5,7 +5,7 @@ import Card from '../../components/Card';
 import Notice from '../../components/Notice';
 import { sharedStyles } from '../../theme/styles';
 import type { PreviewFollowUp } from './previewData';
-import { optionalFollowUpsStyles as styles } from './optionalFollowUps.styles';
+import { optionalFollowUpsStyles as styles } from '../expedition/optionalFollowUps.styles';
 
 type OptionalFollowUpsScreenProps = {
   followUp: PreviewFollowUp;

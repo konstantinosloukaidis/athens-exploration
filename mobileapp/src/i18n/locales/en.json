@@ -116,6 +116,8 @@
     "markReady": "I'm ready",
     "markNotReady": "I'm not ready",
     "start": "Start expedition",
+    "enter": "Open expedition",
+    "statusFinished": "Finished",
     "waitingForReady": "All explorers must be ready before starting.",
     "started": "Expedition started",
     "session": "Session #{{id}}",
@@ -147,6 +149,7 @@
     "activeCount": "{{count}} Active",
     "directInvitesOnly": "Direct Invites Only",
     "inRoute": "In Route",
+    "finished": "Finished",
     "cityTitle": "Your City Lobbies",
     "museumTitle": "Your Museum Lobby",
     "create": "Create Lobby",
@@ -161,6 +164,51 @@
     "playerCount": "{{count}}/{{capacity}}",
     "previewCity": "Preview City expedition",
     "previewDescription": "Open a local sample journey. This will not create or join a real lobby."
+  },
+  "expedition": {
+    "back": "Back",
+    "deadline": "Session ends at {{time}}",
+    "progress": "{{completed}} of {{total}} locations",
+    "threads": {
+      "title": "Choose a thread",
+      "description": "Choose a thread to investigate. Your party's progress is saved when you switch.",
+      "thread": "Thread {{number}}",
+      "active": "Active",
+      "available": "Available",
+      "complete": "Complete",
+      "activate": "Activate thread",
+      "continue": "Investigate active thread",
+      "limit": "Only one thread can be active at a time."
+    },
+    "clue": {
+      "title": "Investigate the clue",
+      "location": "Location {{current}} of {{total}}",
+      "pending": "Find the location described by this clue, then verify your arrival.",
+      "verified": "Arrival verified",
+      "verify": "Verify my arrival",
+      "continue": "Continue exploration",
+      "permissionDenied": "Allow location access in your device settings to verify your arrival.",
+      "verificationFailed": "Could not verify arrival. Check location services and your connection."
+    },
+    "followUps": {
+      "title": "Optional follow-ups",
+      "description": "Explore this location further. These questions are optional and do not affect your location progress.",
+      "choose": "Choose an answer",
+      "correct": "Correct answer",
+      "incorrect": "Not quite. The correct answer is highlighted.",
+      "skip": "Return to exploration",
+      "continue": "Continue"
+    },
+    "finish": {
+      "title": "All locations completed",
+      "description": "Your party has reached every location. Explore any remaining follow-ups or finish the expedition.",
+      "followUps": "Explore remaining follow-ups",
+      "finish": "Finish expedition",
+      "finished": "This expedition has finished. Your party's progress has been saved.",
+      "expiredTitle": "Session ended",
+      "expired": "The session time limit has been reached. Your party's progress has been saved.",
+      "back": "Back to expeditions"
+    }
   },
   "expeditionPreview": {
     "common": {

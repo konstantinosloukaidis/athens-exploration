@@ -18,11 +18,14 @@ type LobbyRoomScreenProps = {
   onRetry(): void;
   onSetReadiness(ready: boolean): void;
   onStart(): void;
+  onEnter?: () => void;
 };
 
 const statusKeys: Record<string, string> = {
   waiting: 'lobbyRoom.statusWaiting',
   inRoute: 'lobbyRoom.statusInRoute',
+  playing: 'lobbyRoom.statusInRoute',
+  finished: 'lobbyRoom.statusFinished',
 };
 
 export default function LobbyRoomScreen({
@@ -33,6 +36,7 @@ export default function LobbyRoomScreen({
   onRetry,
   onSetReadiness,
   onStart,
+  onEnter,
 }: LobbyRoomScreenProps) {
   const { t } = useTranslation();
   const failure = error && (
@@ -114,7 +118,7 @@ export default function LobbyRoomScreen({
       {started && (
         <Notice
           icon="flag"
-          title={t('lobbyRoom.started')}
+          title={t(details.status === 'finished' ? 'lobbyRoom.statusFinished' : 'lobbyRoom.started')}
           description={details.playSessionId !== null ? t('lobbyRoom.session', { id: details.playSessionId }) : t('lobbyRoom.startedNoSession')}
         />
       )}
@@ -131,6 +135,9 @@ export default function LobbyRoomScreen({
         <Text style={sharedStyles.body}>{t('lobbyRoom.waitingForReady')}</Text>
       )}
       {canStart && <Button label={t('lobbyRoom.start')} disabled={loading} onPress={onStart} style={styles.action} />}
+      {started && onEnter && (
+        <Button label={t('lobbyRoom.enter')} disabled={loading} onPress={onEnter} style={styles.action} />
+      )}
     </>,
   );
 }

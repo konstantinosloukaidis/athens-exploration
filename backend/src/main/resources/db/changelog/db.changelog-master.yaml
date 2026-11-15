@@ -15,3 +15,11 @@ databaseChangeLog:
             path: sql/02.insert_dummy_db.sql
             relativeToChangelogFile: true
             splitStatements: true
+  - changeSet:
+      id: play-session-progress
+      author: athens
+      changes:
+        - sqlFile:
+            path: sql/04.play_session_progress.sql
+            relativeToChangelogFile: true
+            splitStatements: true

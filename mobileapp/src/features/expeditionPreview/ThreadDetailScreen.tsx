@@ -5,7 +5,7 @@ import Card from '../../components/Card';
 import Notice from '../../components/Notice';
 import { sharedStyles } from '../../theme/styles';
 import type { PreviewLocation } from './previewData';
-import { threadDetailStyles as styles } from './threadDetail.styles';
+import { threadDetailStyles as styles } from '../expedition/threadDetail.styles';
 
 type ThreadDetailScreenProps = {
   location: PreviewLocation;

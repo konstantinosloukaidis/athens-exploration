@@ -1,0 +1,43 @@
+import { useTranslation } from 'react-i18next';
+import { Text, View } from 'react-native';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import type { PlaySessionDetails } from '../../models/playSession';
+import { sharedStyles } from '../../theme/styles';
+import { allLocationsCompletedStyles as styles } from './allLocationsCompleted.styles';
+
+type Props = {
+  session: PlaySessionDetails;
+  loading: boolean;
+  onFollowUps(): void;
+  onFinish(): void;
+};
+
+export default function FinishScreen({ session, loading, onFollowUps, onFinish }: Props) {
+  const { t } = useTranslation();
+  const closed = session.status === 'finished' || session.status === 'expired';
+  const completed = session.threads.reduce((sum, thread) => sum + thread.completedLocations, 0);
+  const total = session.threads.reduce((sum, thread) => sum + thread.totalLocations, 0);
+  const followUpsAvailable = session.followUps.some((question) => question.selectedOptionPosition === null);
+  return (
+    <Card style={styles.card}>
+      <Text style={[sharedStyles.body, styles.description]}>
+        {t(`expedition.finish.${session.status === 'expired' ? 'expired' : session.status === 'finished' ? 'finished' : 'description'}`)}
+      </Text>
+      <Text style={[sharedStyles.detail, styles.progress]}>{t('expedition.progress', { completed, total })}</Text>
+      <Text style={[sharedStyles.detail, styles.sessionCap]}>
+        {t('gameCatalog.duration', { minutes: session.durationMinutes })}
+      </Text>
+      <View style={styles.actions}>
+        {!closed && followUpsAvailable && (
+          <Button label={t('expedition.finish.followUps')} variant="outline" disabled={loading} onPress={onFollowUps} />
+        )}
+        <Button
+          label={t(closed ? 'expedition.finish.back' : 'expedition.finish.finish')}
+          disabled={loading}
+          onPress={onFinish}
+        />
+      </View>
+    </Card>
+  );
+}

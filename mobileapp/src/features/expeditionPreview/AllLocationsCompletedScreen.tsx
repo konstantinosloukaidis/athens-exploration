@@ -4,7 +4,7 @@ import Button from '../../components/Button';
 import Card from '../../components/Card';
 import Notice from '../../components/Notice';
 import { sharedStyles } from '../../theme/styles';
-import { allLocationsCompletedStyles as styles } from './allLocationsCompleted.styles';
+import { allLocationsCompletedStyles as styles } from '../expedition/allLocationsCompleted.styles';
 
 type AllLocationsCompletedScreenProps = {
   completedLocationCount: number;

@@ -3,7 +3,7 @@ export type LobbyMode = 'city' | 'museum';
 export type LobbySummary = {
   id: number;
   title: string;
-  status: 'waiting' | 'inRoute';
+  status: 'waiting' | 'inRoute' | 'finished';
   playerCount: number;
   capacity: number;
   isGameMaster: boolean;
