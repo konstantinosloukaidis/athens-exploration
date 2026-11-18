@@ -65,7 +65,7 @@ public class Lobby extends AuditedEntity {
     private OffsetDateTime createdAt;
 
     @OneToMany(mappedBy = "lobby")
-    private List<LobbyMembership> memberships;
+    private List<LobbyAccount> memberships;
 
     protected Lobby() {
     }
@@ -113,8 +113,8 @@ public class Lobby extends AuditedEntity {
         return selectedGameId != null && selectedGameVersion != null;
     }
 
-    public boolean isFilledWithReady(List<LobbyMembership> members) {
-        return members.size() == capacity && members.stream().allMatch(LobbyMembership::ready);
+    public boolean isFilledWithReady(List<LobbyAccount> members) {
+        return members.stream().allMatch(LobbyAccount::ready);
     }
 
     public void requireInvitation(String token) {
@@ -141,10 +141,7 @@ public class Lobby extends AuditedEntity {
         }
     }
 
-    public void requireStartable(List<LobbyMembership> players) {
-        if (players.size() != capacity || players.size() != LobbyRules.REQUIRED_PLAYERS) {
-            throw new PlatformException(ErrorCode.PLAYERS_MISSING);
-        }
+    public void requireStartable(List<LobbyAccount> players) {
         if (players.stream().anyMatch(player -> !player.ready())) {
             throw new PlatformException(ErrorCode.PLAYERS_NOT_READY);
         }
@@ -201,7 +198,7 @@ public class Lobby extends AuditedEntity {
         return createdAt;
     }
 
-    public List<LobbyMembership> memberships() {
+    public List<LobbyAccount> memberships() {
         return memberships;
     }
 }

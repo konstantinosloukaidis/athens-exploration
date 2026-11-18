@@ -3,13 +3,13 @@ package com.athensgame.platform.configurations;
 
 import com.athensgame.platform.entities.Account;
 import com.athensgame.platform.entities.Lobby;
-import com.athensgame.platform.entities.LobbyMembership;
+import com.athensgame.platform.entities.LobbyAccount;
 import com.athensgame.platform.entities.LobbyState;
 import com.athensgame.platform.entities.Mode;
 import com.athensgame.platform.models.enums.GameMode;
 import com.athensgame.platform.models.enums.LobbyStatus;
 import com.athensgame.platform.repositories.AccountRepository;
-import com.athensgame.platform.repositories.LobbyMembershipRepository;
+import com.athensgame.platform.repositories.LobbyAccountRepository;
 import com.athensgame.platform.repositories.LobbyRepository;
 import com.athensgame.platform.repositories.LobbyStateRepository;
 import com.athensgame.platform.repositories.ModeRepository;
@@ -30,7 +30,7 @@ public class LobbyFixturesConfiguration {
     ApplicationRunner lobbyFixtureInitializer(
             AccountRepository accounts,
             LobbyRepository lobbies,
-            LobbyMembershipRepository memberships,
+            LobbyAccountRepository memberships,
             ModeRepository modes,
             LobbyStateRepository states) {
         return new FixtureRunner(accounts, lobbies, memberships, modes, states);
@@ -46,14 +46,14 @@ public class LobbyFixturesConfiguration {
 
         private final AccountRepository accounts;
         private final LobbyRepository lobbies;
-        private final LobbyMembershipRepository memberships;
+        private final LobbyAccountRepository memberships;
         private final ModeRepository modes;
         private final LobbyStateRepository states;
 
         FixtureRunner(
                 AccountRepository accounts,
                 LobbyRepository lobbies,
-                LobbyMembershipRepository memberships,
+                LobbyAccountRepository memberships,
                 ModeRepository modes,
                 LobbyStateRepository states) {
             this.accounts = accounts;
@@ -90,10 +90,10 @@ public class LobbyFixturesConfiguration {
                 return;
             }
             Lobby lobby = lobbies.saveAndFlush(new Lobby(mode, title, waiting, 2));
-            memberships.saveAndFlush(new LobbyMembership(
+            memberships.saveAndFlush(new LobbyAccount(
                     lobby, gameMaster.id(), true, true));
             if (player != null) {
-                memberships.saveAndFlush(new LobbyMembership(
+                memberships.saveAndFlush(new LobbyAccount(
                         lobby, player.id(), true, false));
             }
             log.info("Created waiting City lobby fixture {}", lobby.id());
@@ -110,8 +110,8 @@ public class LobbyFixturesConfiguration {
                 return;
             }
             Lobby lobby = lobbies.saveAndFlush(new Lobby(mode, SHARED_MUSEUM, waiting, 2));
-            memberships.saveAndFlush(new LobbyMembership(lobby, user.id(), true, true));
-            memberships.saveAndFlush(new LobbyMembership(lobby, admin.id(), true, false, true, 2));
+            memberships.saveAndFlush(new LobbyAccount(lobby, user.id(), true, true));
+            memberships.saveAndFlush(new LobbyAccount(lobby, admin.id(), true, false, true, 2));
             log.info("Created waiting Museum lobby fixture {}", lobby.id());
         }
     }

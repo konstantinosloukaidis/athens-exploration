@@ -6,7 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import com.athensgame.platform.entities.Lobby;
-import com.athensgame.platform.entities.LobbyMembership;
+import com.athensgame.platform.entities.LobbyAccount;
 import com.athensgame.platform.entities.PlaySession;
 import com.athensgame.platform.models.LobbyRules;
 import com.athensgame.platform.models.PlaySessionSnapshot;
@@ -22,13 +22,13 @@ public class PlaySessionFactory {
         this.preparedGames = preparedGames;
     }
 
-    public PlaySession create(Lobby lobby, List<LobbyMembership> players) {
+    public PlaySession create(Lobby lobby, List<LobbyAccount> players) {
         OffsetDateTime startedAt = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
         OffsetDateTime deadline = startedAt.plusMinutes(LobbyRules.SESSION_MINUTES);
         return new PlaySession(lobby, snapshot(lobby, players), startedAt, deadline);
     }
 
-    private PlaySessionSnapshot snapshot(Lobby lobby, List<LobbyMembership> players) {
+    private PlaySessionSnapshot snapshot(Lobby lobby, List<LobbyAccount> players) {
         var content = preparedGames.freezeAvailable(lobby.selectedGameId(), lobby.selectedGameVersion());
         var rules = new PlaySessionSnapshot.Rules(
                 lobby.mode(), lobby.capacity(), lobby.followUpsEnabled(), LobbyRules.SESSION_MINUTES);

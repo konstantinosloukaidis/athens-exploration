@@ -3,7 +3,7 @@ package com.athensgame.platform.services.impl;
 import java.util.List;
 
 import com.athensgame.platform.entities.Lobby;
-import com.athensgame.platform.entities.LobbyMembership;
+import com.athensgame.platform.entities.LobbyAccount;
 import com.athensgame.platform.models.enums.GameMode;
 import com.athensgame.platform.models.enums.LobbyStatus;
 import com.athensgame.platform.models.LobbySummary;
@@ -36,7 +36,7 @@ public class LobbyServiceImpl implements LobbyService {
                 .filter(membership -> membership.active() && membership.accountId().equals(accountId))
                 .findFirst()
                 .orElseThrow();
-        int playerCount = Math.toIntExact(lobby.memberships().stream().filter(LobbyMembership::active).count());
+        int playerCount = Math.toIntExact(lobby.memberships().stream().filter(LobbyAccount::active).count());
         String status = lobby.status() == LobbyStatus.PLAYING ? "inRoute"
                 : lobby.status() == LobbyStatus.FINISHED ? "finished" : "waiting";
         return new LobbySummary(

@@ -3,7 +3,7 @@ package com.athensgame.platform.services.lobby;
 import java.util.List;
 
 import com.athensgame.platform.entities.Lobby;
-import com.athensgame.platform.entities.LobbyMembership;
+import com.athensgame.platform.entities.LobbyAccount;
 import com.athensgame.platform.entities.PlaySession;
 import com.athensgame.platform.models.ApiNames;
 import com.athensgame.platform.models.LobbyLifecycleViews.LobbyDetails;
@@ -24,7 +24,7 @@ public class LobbyDetailsMapper {
     }
 
     public LobbyDetails toDetails(Lobby lobby) {
-        List<LobbyMembership> members = activeMembers.of(lobby);
+        List<LobbyAccount> members = activeMembers.of(lobby);
         PlaySession session = sessions.findByLobbyId(lobby.id()).orElse(null);
         return new LobbyDetails(
                 lobby.id(),
@@ -48,7 +48,7 @@ public class LobbyDetailsMapper {
                 lobby.selectedGameId(), lobby.selectedGameVersion(), ApiNames.of(lobby.mode()), lobby.title());
     }
 
-    private static Participant participant(LobbyMembership member) {
+    private static Participant participant(LobbyAccount member) {
         return new Participant(member.accountId(), member.gameMaster(), member.ready(), member.teamNumber());
     }
 }

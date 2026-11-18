@@ -4,15 +4,15 @@ package com.athensgame.platform.services.lobby;
 import com.athensgame.platform.exceptions.ErrorCode;
 import com.athensgame.platform.exceptions.PlatformException;
 import com.athensgame.platform.models.enums.GameMode;
-import com.athensgame.platform.repositories.LobbyMembershipRepository;
+import com.athensgame.platform.repositories.LobbyAccountRepository;
 import org.springframework.stereotype.Component;
 
 @Component
 public class MuseumMembershipGuard {
 
-    private final LobbyMembershipRepository memberships;
+    private final LobbyAccountRepository memberships;
 
-    public MuseumMembershipGuard(LobbyMembershipRepository memberships) {
+    public MuseumMembershipGuard(LobbyAccountRepository memberships) {
         this.memberships = memberships;
     }
 
