@@ -19,7 +19,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "lobby_account", schema = "athens")
-public class LobbyMembership extends AuditedEntity {
+public class LobbyAccount extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "lobby_account_id_gen")
@@ -51,10 +51,10 @@ public class LobbyMembership extends AuditedEntity {
     @Column(name = "joined_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime joinedAt;
 
-    protected LobbyMembership() {
+    protected LobbyAccount() {
     }
 
-    public LobbyMembership(Lobby lobby, Long accountId, boolean active, boolean gameMaster) {
+    public LobbyAccount(Lobby lobby, Long accountId, boolean active, boolean gameMaster) {
         this.lobby = lobby;
         this.accountId = accountId;
         this.mode = lobby.modeReference();
@@ -64,20 +64,20 @@ public class LobbyMembership extends AuditedEntity {
         this.teamNumber = 1;
     }
 
-    public LobbyMembership(
+    public LobbyAccount(
             Lobby lobby, Long accountId, boolean active, boolean gameMaster, boolean ready, int teamNumber) {
         this(lobby, accountId, active, gameMaster);
         this.ready = ready;
         this.teamNumber = teamNumber;
     }
 
-    public static LobbyMembership host(Lobby lobby, Long accountId) {
-        return new LobbyMembership(
+    public static LobbyAccount host(Lobby lobby, Long accountId) {
+        return new LobbyAccount(
                 lobby, accountId, true, true, lobby.isMuseum(), LobbyRules.FIRST_TEAM);
     }
 
-    public static LobbyMembership joiner(Lobby lobby, Long accountId, int teamNumber) {
-        return new LobbyMembership(lobby, accountId, true, false, lobby.isMuseum(), teamNumber);
+    public static LobbyAccount joiner(Lobby lobby, Long accountId, int teamNumber) {
+        return new LobbyAccount(lobby, accountId, true, false, lobby.isMuseum(), teamNumber);
     }
 
     public void requireActive() {

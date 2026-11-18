@@ -54,19 +54,17 @@ public class LobbyLifecycleController {
         return lifecycle.join(account.id(), request);
     }
 
-    @PutMapping("/{lobbyId}/readiness")
+    @PutMapping("/readiness")
     LobbyDetails readiness(
             @AuthenticationPrincipal AccountUserDetails account,
-            @PathVariable Long lobbyId,
             @Valid @RequestBody SetReadiness request) {
-        return lifecycle.readiness(account.id(), lobbyId, request);
+        return lifecycle.readiness(account.id(), request);
     }
 
-    @PostMapping("/{lobbyId}/start")
+    @PostMapping("/start")
     LobbyDetails start(
             @AuthenticationPrincipal AccountUserDetails account,
-            @PathVariable Long lobbyId,
             @RequestBody(required = false) StartLobby request) {
-        return lifecycle.start(account.id(), lobbyId);
+        return lifecycle.start(account.id(), request);
     }
 }

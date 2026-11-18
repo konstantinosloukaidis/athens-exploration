@@ -143,16 +143,13 @@ public class PreparedGame extends AuditedEntity {
                 .flatMap(thread -> thread.locations().stream())
                 .toList();
         Set<Long> locationIds = locations.stream().map(PreparedLocation::id).collect(Collectors.toSet());
+        // Review
         return mode().equals(GameMode.CITY)
-                && threads.size() == 2
-                && threads.get(0).position() == 1
-                && threads.get(1).position() == 2
-                && threads.get(0).locations().size() == 2
-                && threads.get(1).locations().size() == 1
                 && locations.stream().allMatch(location -> location.isComplete() && (demo || location.siteValidated()))
-                && questions.stream().allMatch(question -> validCityQuestion(question, locationIds))
-                && locations.stream().allMatch(location -> questions.stream().anyMatch(question ->
-                        question.location() != null && location.id().equals(question.location().id())));
+                && questions.stream().allMatch(question -> validCityQuestion(question, locationIds));
+                // This is about follow-ups but a location can have 0 follow-ups
+                // && locations.stream().allMatch(location -> questions.stream().anyMatch(question ->
+                //        question.location() != null && location.id().equals(question.location().id())));
     }
 
     private boolean validCityQuestion(PreparedQuestion question, Set<Long> locationIds) {

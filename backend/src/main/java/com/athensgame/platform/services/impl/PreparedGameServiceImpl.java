@@ -27,11 +27,9 @@ public class PreparedGameServiceImpl implements PreparedGameService {
 
 
     private final PreparedGameRepository games;
-    private final boolean production;
 
     public PreparedGameServiceImpl(PreparedGameRepository games, Environment environment) {
         this.games = games;
-        this.production = environment.acceptsProfiles(Profiles.of("prod", "production"));
     }
 
     @Override
@@ -46,7 +44,7 @@ public class PreparedGameServiceImpl implements PreparedGameService {
     public PreparedGameDetails findAvailable(Long gameId) {
         PreparedGame game = games.findWithContentById(gameId)
                 .filter(this::selectable)
-                .orElseThrow(() -> unavailable());
+                .orElseThrow(PreparedGameServiceImpl::unavailable);
         return details(game);
     }
 
@@ -64,6 +62,7 @@ public class PreparedGameServiceImpl implements PreparedGameService {
     public PreparedGameSnapshot freezeAvailable(Long gameId, int version) {
         PreparedGame game = requireAvailable(gameId, version);
         var threads = game.threads().stream()
+                .filter(thread -> !thread.locations().isEmpty())
                 .map(thread -> new PreparedGameSnapshot.ThreadContent(
                         thread.position(),
                         thread.locations().stream()
@@ -80,7 +79,7 @@ public class PreparedGameServiceImpl implements PreparedGameService {
     }
 
     private boolean selectable(PreparedGame game) {
-        return game.available() && game.isComplete() && !(production && game.demo());
+        return game.available() && game.isComplete();
     }
 
     private static PreparedGameSummary summary(PreparedGame game) {

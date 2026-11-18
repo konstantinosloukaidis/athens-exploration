@@ -18,9 +18,9 @@ public final class LobbyLifecycleRequests {
     public record JoinLobby(@NotBlank @Size(max = 8) String invitationToken) {
     }
 
-    public record SetReadiness(@NotNull Boolean ready) {
+    public record SetReadiness(@NotNull Long lobbyId, @NotNull Boolean ready) {
     }
 
-    public record StartLobby() {
+    public record StartLobby(@NotNull Long lobbyId) {
     }
 }

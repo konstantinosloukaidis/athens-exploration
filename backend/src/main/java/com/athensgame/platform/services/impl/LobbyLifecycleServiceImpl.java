@@ -7,12 +7,13 @@ import com.athensgame.platform.exceptions.PlatformException;
 import com.athensgame.platform.models.LobbyLifecycleRequests.CreateLobby;
 import com.athensgame.platform.models.LobbyLifecycleRequests.JoinLobby;
 import com.athensgame.platform.models.LobbyLifecycleRequests.SetReadiness;
+import com.athensgame.platform.models.LobbyLifecycleRequests.StartLobby;
 import com.athensgame.platform.models.LobbyLifecycleViews.InvitationDetails;
 import com.athensgame.platform.models.LobbyLifecycleViews.LobbyDetails;
-import com.athensgame.platform.entities.LobbyMembership;
+import com.athensgame.platform.entities.LobbyAccount;
 import com.athensgame.platform.models.enums.GameMode;
 import com.athensgame.platform.models.enums.LobbyStatus;
-import com.athensgame.platform.repositories.LobbyMembershipRepository;
+import com.athensgame.platform.repositories.LobbyAccountRepository;
 import com.athensgame.platform.repositories.LobbyRepository;
 import com.athensgame.platform.repositories.PlaySessionRepository;
 import com.athensgame.platform.services.LobbyLifecycleService;
@@ -33,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     private final LobbyRepository lobbies;
-    private final LobbyMembershipRepository memberships;
+    private final LobbyAccountRepository memberships;
     private final PlaySessionRepository sessions;
     private final PreparedGameService preparedGames;
     private final LobbyLocator locator;
@@ -45,7 +46,7 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     public LobbyLifecycleServiceImpl(
             LobbyRepository lobbies,
-            LobbyMembershipRepository memberships,
+            LobbyAccountRepository memberships,
             PlaySessionRepository sessions,
             PreparedGameService preparedGames,
             LobbyLocator locator,
@@ -77,7 +78,7 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
         boolean followUps = resolveFollowUps(request, game.mode());
         museumGuard.requireNone(accountId, game.mode());
         Lobby lobby = lobbies.save(Lobby.forGame(game, statuses.of(LobbyStatus.WAITING), followUps));
-        memberships.save(LobbyMembership.host(lobby, accountId));
+        memberships.save(LobbyAccount.host(lobby, accountId));
         return details.toDetails(lobby);
     }
 
@@ -112,16 +113,16 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
         var active = activeMembers.of(lobby);
         lobby.requireRoomFor(active.size());
         museumGuard.requireNone(accountId, lobby.mode());
-        memberships.save(LobbyMembership.joiner(lobby, accountId, TeamAssigner.nextTeam(lobby, active)));
+        memberships.save(LobbyAccount.joiner(lobby, accountId, TeamAssigner.nextTeam(lobby, active)));
         return details.toDetails(lobby);
     }
 
     @Override
     @Transactional
-    public LobbyDetails readiness(Long accountId, Long lobbyId, SetReadiness request) {
+    public LobbyDetails readiness(Long accountId, SetReadiness request) {
         locator.lockAccount(accountId);
-        Lobby lobby = locator.lock(lobbyId);
-        LobbyMembership member = locator.requireMember(lobby.id(), accountId);
+        Lobby lobby = locator.lock(request.lobbyId());
+        LobbyAccount member = locator.requireMember(lobby.id(), accountId);
         lobby.requireManualReadiness();
         lobby.requireWaiting(ErrorCode.READINESS_LOCKED);
         member.ready(request.ready());
@@ -130,9 +131,9 @@ public class LobbyLifecycleServiceImpl implements LobbyLifecycleService {
 
     @Override
     @Transactional
-    public LobbyDetails start(Long accountId, Long lobbyId) {
+    public LobbyDetails start(Long accountId, StartLobby request) {
         locator.lockAccount(accountId);
-        Lobby lobby = locator.lock(lobbyId);
+        Lobby lobby = locator.lock(request.lobbyId());
         locator.requireMember(lobby.id(), accountId).requireGameMaster();
         if (sessions.findByLobbyId(lobby.id()).isPresent()) {
             return details.toDetails(lobby);

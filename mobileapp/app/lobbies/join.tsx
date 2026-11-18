@@ -25,7 +25,7 @@ export default function JoinLobbyRoute() {
         setError(undefined);
         try {
           const lobby = await api.join(invitationToken);
-          setMode(lobby.game.mode);
+          if (lobby.game?.mode) setMode(lobby.game.mode);
           refreshLobbies();
           router.replace('/lobbies');
         } catch (requestError) {

@@ -1,6 +1,7 @@
 package com.athensgame.platform.services;
 
 
+import com.athensgame.platform.models.LobbyLifecycleRequests.StartLobby;
 import com.athensgame.platform.models.LobbyLifecycleViews.InvitationDetails;
 import com.athensgame.platform.models.LobbyLifecycleViews.LobbyDetails;
 import com.athensgame.platform.models.LobbyLifecycleRequests.CreateLobby;
@@ -17,7 +18,7 @@ public interface LobbyLifecycleService {
 
     LobbyDetails join(Long accountId, JoinLobby request);
 
-    LobbyDetails readiness(Long accountId, Long lobbyId, SetReadiness request);
+    LobbyDetails readiness(Long accountId, SetReadiness request);
 
-    LobbyDetails start(Long accountId, Long lobbyId);
+    LobbyDetails start(Long accountId, StartLobby request);
 }
