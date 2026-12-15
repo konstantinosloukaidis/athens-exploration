@@ -10,9 +10,23 @@ type UnauthorizedObserver = {
 };
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly detail?: string) {
-    super(detail || `Athens API request failed (${status})`);
+  readonly detail?: string;
+
+  constructor(readonly status: number, detail?: string, readonly code?: string) {
+    const normalizedDetail = detail?.trim() || undefined;
+    super(normalizedDetail || `Athens API request failed (${status})`);
+    this.name = 'ApiError';
+    this.detail = normalizedDetail;
   }
+}
+
+function parseProblem(problem: unknown, status: number): { code?: string; detail?: string } {
+  if (!problem || typeof problem !== 'object' || Array.isArray(problem)) return {};
+  const record = problem as Record<string, unknown>;
+  const code = typeof record.code === 'string' && record.code.trim() ? record.code.trim() : undefined;
+  const rawDetail = typeof record.detail === 'string' && record.detail.trim() ? record.detail.trim() : undefined;
+  const detail = rawDetail && (code !== undefined || status < 500) ? rawDetail : undefined;
+  return { code, detail };
 }
 
 export class HttpClient {
@@ -61,10 +75,8 @@ export class HttpClient {
         && revision !== undefined
       ) this.unauthorized?.notify(revision);
       const problem = await response.json().catch(() => null);
-      const detail = typeof problem?.code === 'string' && typeof problem?.detail === 'string'
-        ? problem.detail
-        : undefined;
-      throw new ApiError(response.status, detail);
+      const { code, detail } = parseProblem(problem, response.status);
+      throw new ApiError(response.status, detail, code);
     }
     return response;
   }

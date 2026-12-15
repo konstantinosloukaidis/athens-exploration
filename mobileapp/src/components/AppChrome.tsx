@@ -16,7 +16,7 @@ const brandLogo = require('../../assets/ui/brand-logo.png');
 const profileAvatar = require('../../assets/ui/profile-avatar.jpg');
 
 type AppChromeProps = {
-  activeTab: 'explore' | 'lobbies';
+  activeTab: 'explore' | 'lobbies' | 'archive';
   children: React.ReactNode;
 };
 
@@ -53,8 +53,12 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
       await signOut();
       setProfileVisible(false);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) setProfileVisible(false);
-      else setLogoutError('auth.logoutFailed');
+      if (error instanceof ApiError && error.status === 401) {
+        setLogoutError(undefined);
+        setProfileVisible(false);
+      } else {
+        setLogoutError(error instanceof ApiError && error.detail ? error.detail : 'auth.logoutFailed');
+      }
     } finally {
       logoutInFlight.current = false;
       setLogoutPending(false);
@@ -76,7 +80,10 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
           </View>
           <Pressable
             ref={profileToggle}
-            onPress={() => setProfileVisible((visible) => !visible)}
+            onPress={() => {
+              setLogoutError(undefined);
+              setProfileVisible((visible) => !visible);
+            }}
             onFocus={() => setProfileFocused(true)}
             onBlur={() => setProfileFocused(false)}
             accessibilityRole="button"
@@ -98,7 +105,10 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
         email={account?.email ?? ''}
         pending={logoutPending}
         error={logoutError}
-        onDismiss={() => setProfileVisible(false)}
+        onDismiss={() => {
+          setLogoutError(undefined);
+          setProfileVisible(false);
+        }}
         onLogout={handleLogout}
       />
 
@@ -137,10 +147,22 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
             {t('navigation.lobbies')}
           </Text>
         </Pressable>
-        <View style={styles.navigationItem}>
-          <MaterialIcons name="history-edu" size={24} color={theme.colors.textSecondary} />
-          <Text style={styles.navigationLabel}>{t('navigation.archive')}</Text>
-        </View>
+        <Pressable
+          onPress={() => router.navigate('/archive')}
+          accessibilityRole="tab"
+          accessibilityLabel={t('navigation.archive')}
+          accessibilityState={{ selected: activeTab === 'archive' }}
+          style={({ pressed }) => [styles.navigationItem, activeTab === 'archive' && styles.activeNavigationItem, pressed && styles.pressedNavigationItem]}
+        >
+          <MaterialIcons
+            name="history-edu"
+            size={24}
+            color={activeTab === 'archive' ? theme.colors.primaryContainer : theme.colors.textSecondary}
+          />
+          <Text style={activeTab === 'archive' ? styles.activeNavigationLabel : styles.navigationLabel}>
+            {t('navigation.archive')}
+          </Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );

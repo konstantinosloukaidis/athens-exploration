@@ -166,16 +166,16 @@ test('lobby details and lifecycle mutations use the backend contracts', async (t
   assert.deepEqual(await lobbies.start(8), started);
   assert.deepEqual(calls.map(({ url }) => url), [
     `${baseUrl}/api/lobbies/8`,
-    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/8/readiness`,
-    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/8/start`,
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/readiness`,
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/start`,
   ]);
   assert.equal(calls[2].options.method, 'PUT');
-  assert.deepEqual(JSON.parse(calls[2].options.body), { ready: true });
+  assert.deepEqual(JSON.parse(calls[2].options.body), { lobbyId: 8, ready: true });
   assert.equal(calls[2].options.headers.get('X-CSRF-TOKEN'), 'ready-csrf');
   assert.equal(calls[4].options.method, 'POST');
   assert.equal(calls[4].options.headers.get('X-CSRF-TOKEN'), 'start-csrf');
   assert.equal(calls[4].options.headers.get('Content-Type'), 'application/json');
-  assert.deepEqual(JSON.parse(calls[4].options.body), {});
+  assert.deepEqual(JSON.parse(calls[4].options.body), { lobbyId: 8 });
 });
 
 test('lobby write failures reject with the backend status instead of empty success data', async (t) => {
@@ -376,4 +376,52 @@ test('a domain 401 from an older revision preserves the newer account and select
   assert.equal(state.status, 'authenticated');
   assert.deepEqual(gameSetup, { selectedGameId: 7 });
   assert.deepEqual(lobbyMode, { mode: 'museum', refreshVersion: 4 });
+});
+
+test('problem details surface 4xx details without code, preserve code, and ignore blank details', async (t) => {
+  const { client, ApiError } = setup(t, [
+    Response.json({ detail: 'Lobby is already full' }, { status: 409 }),
+    Response.json({ code: 'INVALID_TOKEN', detail: '  Token expired  ' }, { status: 422 }),
+    Response.json({ code: 'EMPTY_DETAIL', detail: '   ' }, { status: 400 }),
+    Response.json({ detail: 'Internal server detail' }, { status: 500 }),
+  ]);
+
+  await assert.rejects(
+    client.get('/api/lobbies/1'),
+    (error) => error instanceof ApiError
+      && error.status === 409
+      && error.detail === 'Lobby is already full'
+      && error.code === undefined,
+  );
+  await assert.rejects(
+    client.get('/api/lobbies/2'),
+    (error) => error instanceof ApiError
+      && error.status === 422
+      && error.detail === 'Token expired'
+      && error.code === 'INVALID_TOKEN',
+  );
+  await assert.rejects(
+    client.get('/api/lobbies/3'),
+    (error) => error instanceof ApiError
+      && error.status === 400
+      && error.detail === undefined
+      && error.code === 'EMPTY_DETAIL',
+  );
+  await assert.rejects(
+    client.get('/api/lobbies/4'),
+    (error) => error instanceof ApiError
+      && error.status === 500
+      && error.detail === undefined,
+  );
+});
+
+test('formatApiError maps ApiError details, status fallbacks, and network failures', () => {
+  const { ApiError } = loadModule(path.join(root, 'src/api/client.ts'));
+  const { formatApiError } = loadModule(path.join(root, 'src/api/errors.ts'));
+  const t = (key, options) => (options?.status !== undefined ? `${key}:${options.status}` : key);
+
+  assert.equal(formatApiError(new ApiError(409, 'Readiness locked'), t), 'Readiness locked');
+  assert.equal(formatApiError(new ApiError(500), t), 'api.requestFailed:500');
+  assert.equal(formatApiError(new ApiError(400, '   '), t), 'api.requestFailed:400');
+  assert.equal(formatApiError(new TypeError('Failed to fetch'), t), 'api.networkFailed');
 });

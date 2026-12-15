@@ -231,3 +231,24 @@ test('logout ignores duplicate submissions while pending', async () => {
   await Promise.all([first, duplicate]);
   assert.equal(chrome.menuProps().visible, false);
 });
+
+test('profile menu displays specific logout error details and clears error on dismiss', async () => {
+  const tree = loadProfileMenu()({
+    visible: true, email: 'explorer@example.test', pending: false,
+    error: 'Session already closed', onDismiss() {}, onLogout() {},
+  });
+  assert.ok(nodes(tree).some(
+    (node) => node.type.name === 'Notice' && node.props.title === 'auth.logoutFailed'
+      && node.props.description === 'Session already closed',
+  ));
+
+  const chrome = loadChrome({
+    signOut: async () => { throw new ApiError(500); },
+  });
+  chrome.openMenu();
+  await chrome.menuProps().onLogout();
+  assert.equal(chrome.menuProps().error, 'auth.logoutFailed');
+  chrome.menuProps().onDismiss();
+  assert.equal(chrome.menuProps().visible, false);
+  assert.equal(chrome.menuProps().error, undefined);
+});

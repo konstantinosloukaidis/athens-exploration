@@ -53,9 +53,11 @@ function baseOverrides(state, calls) {
     '../../../src/api/sessionClient': { getSessionClient: () => ({}) },
     '../../src/stores/lobbyModeStore': {
       useLobbyModeStore: (select) => select(state),
+      parseLobbyMode: (value) => (value === 'city' || value === 'museum' ? value : undefined),
     },
     '../../../src/stores/lobbyModeStore': {
       useLobbyModeStore: (select) => select(state),
+      parseLobbyMode: (value) => (value === 'city' || value === 'museum' ? value : undefined),
     },
     'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
   };

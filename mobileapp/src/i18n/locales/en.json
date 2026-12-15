@@ -207,8 +207,20 @@
       "finished": "This expedition has finished. Your party's progress has been saved.",
       "expiredTitle": "Session ended",
       "expired": "The session time limit has been reached. Your party's progress has been saved.",
-      "back": "Back to expeditions"
+      "back": "Back to expeditions",
+      "resultsTitle": "Expedition results",
+      "locationLabel": "Thread {{thread}} · Location {{location}}",
+      "locationCompleted": "Completed",
+      "locationUnfinished": "Unfinished",
+      "followUpsSummary": "{{answered}} of {{total}} optional follow-ups answered"
     }
+  },
+  "archive": {
+    "title": "Expedition Archive",
+    "subtitle": "Review your completed City and Museum expeditions.",
+    "count": "{{count}} completed",
+    "emptyTitle": "No archived expeditions",
+    "emptyBody": "Finished City and Museum lobbies will appear here once completed."
   },
   "expeditionPreview": {
     "common": {

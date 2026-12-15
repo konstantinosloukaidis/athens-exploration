@@ -53,7 +53,7 @@ export default function ProfileMenu({
             <Notice
               icon="error-outline"
               title={t('auth.logoutFailed')}
-              description={t('auth.logoutRetry')}
+              description={error === 'auth.logoutFailed' ? t('auth.logoutRetry') : error}
               tone="error"
             />
           )}
