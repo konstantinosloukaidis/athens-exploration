@@ -10,13 +10,15 @@ import { optionalFollowUpsStyles as styles } from './optionalFollowUps.styles';
 type Props = {
   question: ExpeditionFollowUp;
   loading: boolean;
+  locked?: boolean;
   onAnswer(position: number): void;
   onContinue(): void;
   onSkip(): void;
 };
 
-export default function FollowUpsScreen({ question, loading, onAnswer, onContinue, onSkip }: Props) {
+export default function FollowUpsScreen({ question, loading, locked = false, onAnswer, onContinue, onSkip }: Props) {
   const { t } = useTranslation();
+  const disabled = loading || locked;
   const answered = question.selectedOptionPosition !== null;
   const correct = answered && question.selectedOptionPosition === question.correctOptionPosition;
   return (
@@ -34,7 +36,7 @@ export default function FollowUpsScreen({ question, loading, onAnswer, onContinu
               label={option.text}
               variant={selected || revealCorrect ? 'secondary' : 'outline'}
               icon={revealCorrect ? 'check-circle' : selected ? 'radio-button-checked' : undefined}
-              disabled={loading || answered}
+              disabled={disabled || answered}
               onPress={() => onAnswer(option.position)}
               style={styles.option}
               labelStyle={styles.optionLabel}
@@ -60,7 +62,7 @@ export default function FollowUpsScreen({ question, loading, onAnswer, onContinu
         />
         <Button
           label={t('expedition.followUps.continue')}
-          disabled={loading || !answered}
+          disabled={disabled || !answered}
           onPress={onContinue}
           style={styles.action}
         />

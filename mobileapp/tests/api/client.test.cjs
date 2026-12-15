@@ -166,16 +166,16 @@ test('lobby details and lifecycle mutations use the backend contracts', async (t
   assert.deepEqual(await lobbies.start(8), started);
   assert.deepEqual(calls.map(({ url }) => url), [
     `${baseUrl}/api/lobbies/8`,
-    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/8/readiness`,
-    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/8/start`,
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/readiness`,
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/start`,
   ]);
   assert.equal(calls[2].options.method, 'PUT');
-  assert.deepEqual(JSON.parse(calls[2].options.body), { ready: true });
+  assert.deepEqual(JSON.parse(calls[2].options.body), { lobbyId: 8, ready: true });
   assert.equal(calls[2].options.headers.get('X-CSRF-TOKEN'), 'ready-csrf');
   assert.equal(calls[4].options.method, 'POST');
   assert.equal(calls[4].options.headers.get('X-CSRF-TOKEN'), 'start-csrf');
   assert.equal(calls[4].options.headers.get('Content-Type'), 'application/json');
-  assert.deepEqual(JSON.parse(calls[4].options.body), {});
+  assert.deepEqual(JSON.parse(calls[4].options.body), { lobbyId: 8 });
 });
 
 test('lobby write failures reject with the backend status instead of empty success data', async (t) => {
@@ -376,4 +376,35 @@ test('a domain 401 from an older revision preserves the newer account and select
   assert.equal(state.status, 'authenticated');
   assert.deepEqual(gameSetup, { selectedGameId: 7 });
   assert.deepEqual(lobbyMode, { mode: 'museum', refreshVersion: 4 });
+});
+
+test('lobby invitation, play session takeover, and ApiError code use backend contracts', async (t) => {
+  const { PlaySessionsApi } = loadModule(path.join(root, 'src/api/playSessions.ts'));
+  const invitation = { lobbyId: 8, invitationToken: 'INVITE-8' };
+  const session = { id: 19, lobbyId: 8, status: 'playing' };
+  const { client, lobbies, calls, ApiError } = setup(t, [
+    Response.json(invitation),
+    csrf('takeover-csrf'),
+    Response.json(session),
+    Response.json({ code: 'DEVICE_SUPERSEDED', detail: 'Superseded by another device' }, { status: 409 }),
+  ]);
+  const playSessions = new PlaySessionsApi(client);
+
+  assert.deepEqual(await lobbies.invitation(8), invitation);
+  assert.deepEqual(await playSessions.takeover(19), session);
+  assert.deepEqual(calls.map(({ url }) => url), [
+    `${baseUrl}/api/lobbies/8/invitation`,
+    `${baseUrl}/api/auth/csrf`,
+    `${baseUrl}/api/play-sessions/19/takeover`,
+  ]);
+  assert.equal(calls[2].options.method, 'POST');
+  assert.equal(calls[2].options.headers.get('X-CSRF-TOKEN'), 'takeover-csrf');
+
+  await assert.rejects(
+    () => client.get('/api/play-sessions/19'),
+    (error) => error instanceof ApiError
+      && error.status === 409
+      && error.code === 'DEVICE_SUPERSEDED'
+      && error.detail === 'Superseded by another device',
+  );
 });

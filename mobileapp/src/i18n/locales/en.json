@@ -139,7 +139,15 @@
     "activeThreadValue_one": "{{count}} active thread",
     "activeThreadValue_other": "{{count}} active threads",
     "questions": "Questions",
-    "questionCount": "{{count}}"
+    "questionCount": "{{count}}",
+    "invitationTitle": "Lobby Invitation",
+    "invitationHint": "Share this private token with an explorer so they can join.",
+    "showInvitation": "Show invitation token",
+    "loadingInvitation": "Loading invitation...",
+    "copyInvitation": "Copy token",
+    "invitationCopied": "Copied",
+    "shareInvitation": "Share token",
+    "shareMessage": "Join my Athens History Game lobby with token: {{token}}"
   },
   "lobbies": {
     "title": "My Expeditions",
@@ -156,6 +164,7 @@
     "join": "Join with Token",
     "emptyTitle": "No lobbies yet",
     "emptyBody": "Create a lobby or join with an invitation token.",
+    "emptyBodyMuseum": "Join a museum lobby with an invitation token.",
     "waiting": "Waiting to Start",
     "active": "In Progress",
     "gameMaster": "Game Master",
@@ -168,7 +177,20 @@
   "expedition": {
     "back": "Back",
     "deadline": "Session ends at {{time}}",
+    "timeRemaining": "Time remaining",
+    "expiredBannerTitle": "Time expired",
+    "expiredBannerDescription": "The session time limit has been reached. Gameplay actions are now locked.",
     "progress": "{{completed}} of {{total}} locations",
+    "offline": {
+      "title": "Connection lost",
+      "description": "City play requires an online connection. Gameplay actions are locked and will not be queued offline.",
+      "reconnect": "Retry connection"
+    },
+    "takeover": {
+      "supersededTitle": "Active on another device",
+      "supersededDescription": "Another device currently holds write authority for this expedition. Take over on this device to continue.",
+      "action": "Take over on this device"
+    },
     "threads": {
       "title": "Choose a thread",
       "description": "Choose a thread to investigate. Your party's progress is saved when you switch.",
@@ -185,6 +207,7 @@
       "location": "Location {{current}} of {{total}}",
       "pending": "Find the location described by this clue, then verify your arrival.",
       "verified": "Arrival verified",
+      "explanationTitle": "Location explanation",
       "verify": "Verify my arrival",
       "continue": "Continue exploration",
       "permissionDenied": "Allow location access in your device settings to verify your arrival.",

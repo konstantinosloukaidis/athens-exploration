@@ -15,10 +15,17 @@ type LobbyRoomScreenProps = {
   currentAccountId: number;
   loading: boolean;
   error?: string;
+  invitationToken?: string;
+  invitationLoading?: boolean;
+  invitationError?: string;
+  invitationCopied?: boolean;
   onRetry(): void;
   onSetReadiness(ready: boolean): void;
   onStart(): void;
   onEnter?: () => void;
+  onLoadInvitation?: () => void;
+  onCopyInvitation?: () => void;
+  onShareInvitation?: () => void;
 };
 
 const statusKeys: Record<string, string> = {
@@ -33,10 +40,17 @@ export default function LobbyRoomScreen({
   currentAccountId,
   loading,
   error,
+  invitationToken,
+  invitationLoading,
+  invitationError,
+  invitationCopied,
   onRetry,
   onSetReadiness,
   onStart,
   onEnter,
+  onLoadInvitation,
+  onCopyInvitation,
+  onShareInvitation,
 }: LobbyRoomScreenProps) {
   const { t } = useTranslation();
   const failure = error && (
@@ -114,6 +128,52 @@ export default function LobbyRoomScreen({
           );
         })}
       </Card>
+
+      {!started && (invitationToken || invitationError || onLoadInvitation) && (
+        <Card style={styles.section}>
+          <Text style={sharedStyles.label}>{t('lobbyRoom.invitationTitle')}</Text>
+          {invitationError && (
+            <Notice icon="error" title={t('api.requestFailedTitle')} description={invitationError} tone="error" />
+          )}
+          {invitationToken ? (
+            <>
+              <Text selectable style={styles.token}>{invitationToken}</Text>
+              <Text style={sharedStyles.body}>{t('lobbyRoom.invitationHint')}</Text>
+              {(onCopyInvitation || onShareInvitation) && (
+                <View style={styles.invitationActions}>
+                  {onCopyInvitation && (
+                    <Button
+                      label={t(invitationCopied ? 'lobbyRoom.invitationCopied' : 'lobbyRoom.copyInvitation')}
+                      icon={invitationCopied ? 'check' : 'content-copy'}
+                      variant="outline"
+                      onPress={onCopyInvitation}
+                      style={styles.invitationButton}
+                    />
+                  )}
+                  {onShareInvitation && (
+                    <Button
+                      label={t('lobbyRoom.shareInvitation')}
+                      icon="share"
+                      variant="outline"
+                      onPress={onShareInvitation}
+                      style={styles.invitationButton}
+                    />
+                  )}
+                </View>
+              )}
+            </>
+          ) : onLoadInvitation ? (
+            <Button
+              label={t(invitationLoading ? 'lobbyRoom.loadingInvitation' : 'lobbyRoom.showInvitation')}
+              icon="vpn-key"
+              variant="outline"
+              disabled={loading || Boolean(invitationLoading)}
+              onPress={onLoadInvitation}
+              style={styles.action}
+            />
+          ) : null}
+        </Card>
+      )}
 
       {started && (
         <Notice

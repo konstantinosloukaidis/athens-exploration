@@ -10,7 +10,7 @@ type UnauthorizedObserver = {
 };
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly detail?: string) {
+  constructor(readonly status: number, readonly detail?: string, readonly code?: string) {
     super(detail || `Athens API request failed (${status})`);
   }
 }
@@ -61,10 +61,11 @@ export class HttpClient {
         && revision !== undefined
       ) this.unauthorized?.notify(revision);
       const problem = await response.json().catch(() => null);
-      const detail = typeof problem?.code === 'string' && typeof problem?.detail === 'string'
+      const code = typeof problem?.code === 'string' ? problem.code : undefined;
+      const detail = code && typeof problem?.detail === 'string'
         ? problem.detail
         : undefined;
-      throw new ApiError(response.status, detail);
+      throw new ApiError(response.status, detail, code);
     }
     return response;
   }

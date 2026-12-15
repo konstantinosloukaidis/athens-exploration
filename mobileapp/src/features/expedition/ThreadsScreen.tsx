@@ -10,12 +10,14 @@ import { threadSelectionOverviewStyles as styles } from './threadSelectionOvervi
 type Props = {
   session: PlaySessionDetails;
   loading: boolean;
+  locked?: boolean;
   onSelectThread(position: number): void;
   onContinue(): void;
 };
 
-export default function ThreadsScreen({ session, loading, onSelectThread, onContinue }: Props) {
+export default function ThreadsScreen({ session, loading, locked = false, onSelectThread, onContinue }: Props) {
   const { t, i18n } = useTranslation();
+  const disabled = loading || locked;
   return (
     <>
       <Text style={sharedStyles.heading}>{session.title}</Text>
@@ -45,7 +47,7 @@ export default function ThreadsScreen({ session, loading, onSelectThread, onCont
                 <Button
                   label={t('expedition.threads.activate')}
                   variant="outline"
-                  disabled={loading}
+                  disabled={disabled}
                   onPress={() => onSelectThread(thread.position)}
                 />
               )}
@@ -59,7 +61,7 @@ export default function ThreadsScreen({ session, loading, onSelectThread, onCont
           label={t('expedition.threads.continue')}
           icon="arrow-forward"
           iconPosition="end"
-          disabled={loading || session.currentLocationId === null}
+          disabled={disabled || session.currentLocationId === null}
           onPress={onContinue}
         />
       </View>

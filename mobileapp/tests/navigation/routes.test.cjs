@@ -229,6 +229,7 @@ test('startup opens login without making an identity request', (t) => {
 test('root protects every route by session identity', () => {
   const routes = [
     'index', 'lobbies/index', 'lobbies/create', 'lobbies/join', 'lobbies/lobby', 'lobbies/settings/[gameId]',
+    'play/threads', 'play/clue', 'play/follow-ups', 'play/finish',
     'preview/lobby', 'preview/threads', 'preview/clue', 'preview/follow-ups', 'preview/finish',
   ];
   for (const [account, expected] of [[null, [true, false]], [{ id: 'account-id' }, [false, true]]]) {

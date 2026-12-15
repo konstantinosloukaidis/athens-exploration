@@ -10,6 +10,7 @@ export type ExpeditionLocation = {
   position: number;
   clue: string;
   completed: boolean;
+  explanation?: string | null;
 };
 
 export type ExpeditionFollowUp = {
