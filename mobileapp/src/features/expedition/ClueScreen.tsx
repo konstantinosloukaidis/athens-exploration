@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import Notice from '../../components/Notice';
 import type { ExpeditionLocation } from '../../models/playSession';
 import { sharedStyles } from '../../theme/styles';
 import { threadDetailStyles as styles } from './threadDetail.styles';
@@ -10,6 +11,7 @@ type Props = {
   location: ExpeditionLocation;
   totalLocations: number;
   loading: boolean;
+  locked?: boolean;
   gpsAccuracyMeters?: number | null;
   gpsAcquiring?: boolean;
   gpsUncertain?: boolean;
@@ -24,6 +26,7 @@ export default function ClueScreen({
   location,
   totalLocations,
   loading,
+  locked = false,
   gpsAccuracyMeters,
   gpsAcquiring,
   gpsUncertain,
@@ -34,6 +37,8 @@ export default function ClueScreen({
   onContinue,
 }: Props) {
   const { t } = useTranslation();
+  const explanation = location.explanation?.trim();
+  const disabled = loading || locked;
   return (
     <>
       <Text style={[sharedStyles.detail, styles.question]}>
@@ -59,10 +64,18 @@ export default function ClueScreen({
           </Text>
         )}
       </Card>
+      {location.completed && explanation ? (
+        <Notice
+          icon="info"
+          title={t('expedition.clue.explanationTitle')}
+          description={explanation}
+          tone="neutral"
+        />
+      ) : null}
       <View style={styles.actions}>
         <Button
           label={t(location.completed ? 'expedition.clue.continue' : 'expedition.clue.verify')}
-          disabled={loading}
+          disabled={disabled}
           onPress={location.completed ? onContinue : onVerifyArrival}
         />
         {!location.completed && !gpsAcquiring && gpsUncertain && onRecalibrate && (

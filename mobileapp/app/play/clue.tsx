@@ -1,15 +1,12 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../src/api/client';
-import { PlaySessionsApi } from '../../src/api/playSessions';
-import { getSessionClient } from '../../src/api/sessionClient';
 import ClueScreen from '../../src/features/expedition/ClueScreen';
 import ExpeditionPage from '../../src/features/expedition/ExpeditionPage';
+import { usePlaySessionController } from '../../src/features/expedition/usePlaySessionController';
 import { useForegroundLocation } from '../../src/features/location/useLocation';
 import { validateLocationReading, type LocationErrorCode } from '../../src/models/location';
 import { useLocationStore } from '../../src/stores/locationStore';
-import type { PlaySessionDetails } from '../../src/models/playSession';
 
 function locationErrorKey(code: LocationErrorCode | null): string {
   if (code === 'services_disabled') return 'location.servicesDisabled';
@@ -24,10 +21,23 @@ export default function ClueRoute() {
   const validId = Number.isSafeInteger(id) && id > 0;
   const router = useRouter();
   const { t } = useTranslation();
-  const api = useMemo(() => new PlaySessionsApi(getSessionClient()), []);
-  const [session, setSession] = useState<PlaySessionDetails | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>();
+  const {
+    api,
+    session,
+    setSession,
+    loading,
+    setLoading,
+    error,
+    setError,
+    offline,
+    superseded,
+    countdown,
+    locked,
+    handleFailure,
+    markOnline,
+    load,
+    takeover,
+  } = usePlaySessionController(id, validId);
   const location = session?.locations.find((item) => item.id === Number(locationId));
   const thread = session?.threads.find((item) => item.position === location?.threadPosition);
   const {
@@ -36,20 +46,6 @@ export default function ClueRoute() {
     fetchCurrentPosition,
     openSettings,
   } = useForegroundLocation({ watch: Boolean(session && location && !location.completed) });
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(undefined);
-    try {
-      setSession(await api.details(id));
-    } catch (failure) {
-      setError(failure instanceof ApiError
-        ? failure.detail || t('api.requestFailed', { status: failure.status })
-        : t('api.networkFailed'));
-    } finally {
-      setLoading(false);
-    }
-  }, [api, id, t]);
 
   useFocusEffect(useCallback(() => {
     if (validId) void load();
@@ -84,7 +80,12 @@ export default function ClueRoute() {
       title={t('expedition.clue.title')}
       loading={loading}
       error={error}
+      countdown={countdown.formatted}
+      expired={countdown.expired}
+      offline={offline}
+      superseded={superseded}
       onRetry={load}
+      onTakeover={takeover}
       onBack={() => router.replace({ pathname: '/play/threads', params: { sessionId: id } })}
     >
       {session && location && thread && (
@@ -92,6 +93,7 @@ export default function ClueRoute() {
           location={location}
           totalLocations={thread.totalLocations}
           loading={loading}
+          locked={locked}
           gpsAccuracyMeters={currentLocation?.accuracy}
           gpsAcquiring={gpsStatus === 'requesting'}
           gpsUncertain={gpsUncertain}
@@ -107,18 +109,18 @@ export default function ClueRoute() {
             try {
               const reading = await acquireValidatedReading();
               if (!reading || reading.accuracy === null) return;
-              setSession(await api.verifyArrival(
+              const next = await api.verifyArrival(
                 id,
                 location.id,
                 reading.latitude,
                 reading.longitude,
                 reading.accuracy,
                 reading.timestamp,
-              ));
+              );
+              markOnline();
+              setSession(next);
             } catch (failure) {
-              setError(failure instanceof ApiError
-                ? failure.detail || t('api.requestFailed', { status: failure.status })
-                : t('expedition.clue.verificationFailed'));
+              handleFailure(failure, 'expedition.clue.verificationFailed');
             } finally {
               setLoading(false);
             }

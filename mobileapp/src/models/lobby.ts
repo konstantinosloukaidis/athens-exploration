@@ -32,3 +32,8 @@ export type LobbyDetails = {
   startedAt: string | null;
   deadline: string | null;
 };
+
+export type InvitationDetails = {
+  lobbyId: number;
+  invitationToken: string;
+};

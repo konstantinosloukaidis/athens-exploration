@@ -90,7 +90,11 @@ export default function PersonalLobbiesScreen({
           <Button label={t('api.retry')} onPress={onRetry} style={styles.action} />
         </>
       ) : lobbies.length === 0 ? (
-        <EmptyState icon="explore" title={t('lobbies.emptyTitle')} description={t('lobbies.emptyBody')} />
+        <EmptyState
+          icon="explore"
+          title={t('lobbies.emptyTitle')}
+          description={t(mode === 'museum' ? 'lobbies.emptyBodyMuseum' : 'lobbies.emptyBody')}
+        />
       ) : (
         <View style={styles.lobbies}>
           {lobbies.map((lobby) => (

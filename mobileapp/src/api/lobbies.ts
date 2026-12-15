@@ -1,5 +1,5 @@
 import type { HttpClient } from './client';
-import type { LobbyDetails, LobbyMode, LobbySummary } from '../models/lobby';
+import type { InvitationDetails, LobbyDetails, LobbyMode, LobbySummary } from '../models/lobby';
 
 export type CreateLobbyRequest = {
   gameId: number;
@@ -34,6 +34,10 @@ export class LobbiesApi {
 
   details(lobbyId: number): Promise<LobbyDetails> {
     return this.client.get<LobbyDetails>(`/api/lobbies/${lobbyId}`);
+  }
+
+  invitation(lobbyId: number): Promise<InvitationDetails> {
+    return this.client.get<InvitationDetails>(`/api/lobbies/${lobbyId}/invitation`);
   }
 
   async setReadiness(lobbyId: number, ready: boolean): Promise<LobbyDetails> {

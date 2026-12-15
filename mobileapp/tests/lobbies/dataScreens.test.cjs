@@ -227,3 +227,51 @@ test('lobby room localizes status without a game, shows loading with stale detai
   const started = room({ details: { ...cityLobby, status: 'inRoute', playSessionId: null } });
   assert.ok(started.tree.some((node) => node.props.description === 'lobbyRoom.startedNoSession'));
 });
+
+test('personal lobbies empty state is mode-specific for City and Museum', () => {
+  const PersonalLobbiesScreen = screen('src/features/lobbies/PersonalLobbiesScreen.tsx');
+  const cityEmpty = elements(PersonalLobbiesScreen({
+    mode: 'city',
+    lobbies: [],
+    loading: false,
+    onSelectMode() {},
+  }));
+  const museumEmpty = elements(PersonalLobbiesScreen({
+    mode: 'museum',
+    lobbies: [],
+    loading: false,
+    onSelectMode() {},
+  }));
+  assert.ok(cityEmpty.some((node) => node.props?.description === 'lobbies.emptyBody'));
+  assert.ok(museumEmpty.some((node) => node.props?.description === 'lobbies.emptyBodyMuseum'));
+});
+
+test('lobby room shows invitation retrieval, copy, and share controls while waiting', () => {
+  let loaded = 0;
+  let copied = 0;
+  let shared = 0;
+  const waiting = room({
+    onLoadInvitation: () => loaded++,
+  });
+  waiting.button('lobbyRoom.showInvitation').props.onPress();
+  assert.equal(loaded, 1);
+
+  const revealed = room({
+    invitationToken: 'TOKEN-XYZ',
+    onCopyInvitation: () => copied++,
+    onShareInvitation: () => shared++,
+  });
+  assert.ok(revealed.texts.includes('TOKEN-XYZ'));
+  revealed.button('lobbyRoom.copyInvitation').props.onPress();
+  revealed.button('lobbyRoom.shareInvitation').props.onPress();
+  assert.equal(copied, 1);
+  assert.equal(shared, 1);
+
+  const started = room({
+    details: { ...cityLobby, status: 'inRoute', playSessionId: 99 },
+    invitationToken: 'TOKEN-XYZ',
+    onLoadInvitation: () => loaded++,
+  });
+  assert.equal(started.button('lobbyRoom.showInvitation'), undefined);
+  assert.ok(!started.texts.includes('TOKEN-XYZ'));
+});

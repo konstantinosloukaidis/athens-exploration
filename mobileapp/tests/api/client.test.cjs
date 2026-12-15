@@ -378,6 +378,37 @@ test('a domain 401 from an older revision preserves the newer account and select
   assert.deepEqual(lobbyMode, { mode: 'museum', refreshVersion: 4 });
 });
 
+test('lobby invitation, play session takeover, and ApiError code use backend contracts', async (t) => {
+  const { PlaySessionsApi } = loadModule(path.join(root, 'src/api/playSessions.ts'));
+  const invitation = { lobbyId: 8, invitationToken: 'INVITE-8' };
+  const session = { id: 19, lobbyId: 8, status: 'playing' };
+  const { client, lobbies, calls, ApiError } = setup(t, [
+    Response.json(invitation),
+    csrf('takeover-csrf'),
+    Response.json(session),
+    Response.json({ code: 'DEVICE_SUPERSEDED', detail: 'Superseded by another device' }, { status: 409 }),
+  ]);
+  const playSessions = new PlaySessionsApi(client);
+
+  assert.deepEqual(await lobbies.invitation(8), invitation);
+  assert.deepEqual(await playSessions.takeover(19), session);
+  assert.deepEqual(calls.map(({ url }) => url), [
+    `${baseUrl}/api/lobbies/8/invitation`,
+    `${baseUrl}/api/auth/csrf`,
+    `${baseUrl}/api/play-sessions/19/takeover`,
+  ]);
+  assert.equal(calls[2].options.method, 'POST');
+  assert.equal(calls[2].options.headers.get('X-CSRF-TOKEN'), 'takeover-csrf');
+
+  await assert.rejects(
+    () => client.get('/api/play-sessions/19'),
+    (error) => error instanceof ApiError
+      && error.status === 409
+      && error.code === 'DEVICE_SUPERSEDED'
+      && error.detail === 'Superseded by another device',
+  );
+});
+
 test('problem details surface 4xx details without code, preserve code, and ignore blank details', async (t) => {
   const { client, ApiError } = setup(t, [
     Response.json({ detail: 'Lobby is already full' }, { status: 409 }),

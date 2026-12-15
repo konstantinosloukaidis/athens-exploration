@@ -1,12 +1,9 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatApiError } from '../../src/api/errors';
-import { PlaySessionsApi } from '../../src/api/playSessions';
-import { getSessionClient } from '../../src/api/sessionClient';
 import ExpeditionPage from '../../src/features/expedition/ExpeditionPage';
 import ThreadsScreen from '../../src/features/expedition/ThreadsScreen';
-import type { PlaySessionDetails } from '../../src/models/playSession';
+import { usePlaySessionController } from '../../src/features/expedition/usePlaySessionController';
 
 export default function ThreadsRoute() {
   const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
@@ -14,26 +11,22 @@ export default function ThreadsRoute() {
   const validId = id !== undefined && Number.isSafeInteger(id);
   const router = useRouter();
   const { t } = useTranslation();
-  const api = useMemo(() => new PlaySessionsApi(getSessionClient()), []);
-  const [session, setSession] = useState<PlaySessionDetails | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>();
-
-  const request = useCallback(async (action: () => Promise<PlaySessionDetails>) => {
-    setLoading(true);
-    setError(undefined);
-    try {
-      setSession(await action());
-    } catch (failure) {
-      setError(formatApiError(failure, t));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+  const {
+    session,
+    loading,
+    error,
+    offline,
+    superseded,
+    countdown,
+    locked,
+    run,
+    load,
+    takeover,
+  } = usePlaySessionController(id ?? 0, validId);
 
   useFocusEffect(useCallback(() => {
-    if (validId && id !== undefined) void request(() => api.details(id));
-  }, [validId, id, api, request]));
+    if (validId) void load();
+  }, [validId, load]));
 
   if (!validId || id === undefined) return <Redirect href="/lobbies" />;
   if (session && session.status !== 'playing') {
@@ -45,7 +38,12 @@ export default function ThreadsRoute() {
       title={t('expedition.threads.title')}
       loading={loading}
       error={error}
-      onRetry={() => request(() => api.details(id))}
+      countdown={countdown.formatted}
+      expired={countdown.expired}
+      offline={offline}
+      superseded={superseded}
+      onRetry={load}
+      onTakeover={takeover}
       onBack={() => router.replace(session
         ? { pathname: '/lobbies/lobby', params: { lobbyId: session.lobbyId } }
         : '/lobbies')}
@@ -54,7 +52,8 @@ export default function ThreadsRoute() {
         <ThreadsScreen
           session={session}
           loading={loading}
-          onSelectThread={(position) => request(() => api.selectThread(id, position))}
+          locked={locked}
+          onSelectThread={(position) => run((client) => client.selectThread(id, position))}
           onContinue={() => {
             if (session.currentLocationId !== null) router.replace({
               pathname: '/play/clue',

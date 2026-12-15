@@ -1,12 +1,9 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatApiError } from '../../src/api/errors';
-import { PlaySessionsApi } from '../../src/api/playSessions';
-import { getSessionClient } from '../../src/api/sessionClient';
 import ExpeditionPage from '../../src/features/expedition/ExpeditionPage';
 import FinishScreen from '../../src/features/expedition/FinishScreen';
-import type { PlaySessionDetails } from '../../src/models/playSession';
+import { usePlaySessionController } from '../../src/features/expedition/usePlaySessionController';
 import { useLobbyModeStore } from '../../src/stores/lobbyModeStore';
 
 export default function FinishRoute() {
@@ -15,24 +12,24 @@ export default function FinishRoute() {
   const validId = id !== undefined && Number.isSafeInteger(id);
   const router = useRouter();
   const { t } = useTranslation();
-  const api = useMemo(() => new PlaySessionsApi(getSessionClient()), []);
   const refreshLobbies = useLobbyModeStore((state) => state.refreshLobbies);
-  const [session, setSession] = useState<PlaySessionDetails | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>();
-
-  const load = useCallback(async () => {
-    if (id === undefined) return;
-    setLoading(true);
-    setError(undefined);
-    try {
-      setSession(await api.details(id));
-    } catch (failure) {
-      setError(formatApiError(failure, t));
-    } finally {
-      setLoading(false);
-    }
-  }, [api, id, t]);
+  const {
+    api,
+    session,
+    setSession,
+    loading,
+    setLoading,
+    error,
+    setError,
+    offline,
+    superseded,
+    countdown,
+    locked,
+    handleFailure,
+    markOnline,
+    load,
+    takeover,
+  } = usePlaySessionController(id ?? 0, validId);
 
   useFocusEffect(useCallback(() => {
     if (validId && id !== undefined) void load();
@@ -48,21 +45,30 @@ export default function FinishRoute() {
     router.replace('/lobbies');
   };
 
+  const isExpired = session?.status === 'expired' || (countdown.expired && session?.status !== 'finished');
+
   return (
     <ExpeditionPage
-      title={t(session?.status === 'expired' ? 'expedition.finish.expiredTitle' : 'expedition.finish.title')}
+      title={t(isExpired ? 'expedition.finish.expiredTitle' : 'expedition.finish.title')}
       loading={loading}
       error={error}
+      countdown={countdown.formatted}
+      expired={countdown.expired}
+      offline={offline}
+      superseded={superseded}
       onRetry={load}
+      onTakeover={takeover}
       onBack={leave}
     >
       {session && (
         <FinishScreen
           session={session}
           loading={loading}
+          locked={locked}
+          expired={countdown.expired}
           onFollowUps={() => router.replace({ pathname: '/play/follow-ups', params: { sessionId: id } })}
           onFinish={async () => {
-            if (session.status === 'finished' || session.status === 'expired') {
+            if (session.status === 'finished' || isExpired) {
               leave();
               return;
             }
@@ -70,9 +76,10 @@ export default function FinishRoute() {
             setError(undefined);
             try {
               setSession(await api.finish(id));
+              markOnline();
               refreshLobbies();
             } catch (failure) {
-              setError(formatApiError(failure, t));
+              handleFailure(failure);
             } finally {
               setLoading(false);
             }

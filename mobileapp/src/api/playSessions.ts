@@ -50,4 +50,10 @@ export class PlaySessionsApi {
       method: 'POST',
     }).then((response) => response.json());
   }
+
+  takeover(sessionId: number): Promise<PlaySessionDetails> {
+    return this.client.request(`/api/play-sessions/${sessionId}/takeover`, {
+      method: 'POST',
+    }).then((response) => response.json());
+  }
 }

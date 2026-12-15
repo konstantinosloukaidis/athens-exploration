@@ -165,6 +165,36 @@ function loadClueRoute({ readingToFetch, currentLocation = null, errorCode = nul
         }
       },
     },
+    '../../src/features/expedition/usePlaySessionController': {
+      usePlaySessionController: () => ({
+        api: {
+          async verifyArrival(...args) {
+            onVerifyCall?.(args);
+            return {
+              id: 9,
+              status: 'active',
+              threads: [{ position: 1, totalLocations: 2 }],
+              locations: [{ ...baseLocation, completed: true }],
+              followUps: [],
+            };
+          },
+        },
+        session: stateValues[0],
+        setSession: (v) => setSessions.push(v),
+        loading: false,
+        setLoading: () => {},
+        error: undefined,
+        setError: (v) => setErrors.push(v),
+        offline: false,
+        superseded: false,
+        countdown: { formatted: '10:00', expired: false },
+        locked: false,
+        handleFailure: () => {},
+        markOnline: () => {},
+        load: async () => {},
+        takeover: async () => {},
+      }),
+    },
     '../../src/features/location/useLocation': {
       useForegroundLocation: () => ({
         status: 'ready',
