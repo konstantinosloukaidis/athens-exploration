@@ -141,18 +141,18 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                 assertThat(member.path("teamNumber").asInt()).isEqualTo(1);
             }
 
-            assertThat(player.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true,\"accountId\":\"x\"}")
+            assertThat(player.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true,\"accountId\":\"x\"}")
                     .statusCode()).isEqualTo(400);
-            assertThat(player.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+            assertThat(player.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                     .statusCode()).isEqualTo(200);
-            assertThat(player.post("/api/lobbies/" + lobbyId + "/start", "{}").statusCode()).isEqualTo(409);
-            assertThat(gm.post("/api/lobbies/" + lobbyId + "/start", "{\"gameId\":\"x\"}").statusCode())
+            assertThat(player.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}").statusCode()).isEqualTo(409);
+            assertThat(gm.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + ",\"gameId\":\"x\"}").statusCode())
                     .isEqualTo(400);
-            assertThat(gm.post("/api/lobbies/" + lobbyId + "/start", "{}").statusCode()).isEqualTo(409);
-            assertThat(gm.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+            assertThat(gm.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}").statusCode()).isEqualTo(409);
+            assertThat(gm.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                     .statusCode()).isEqualTo(200);
 
-            var started = gm.post("/api/lobbies/" + lobbyId + "/start", "{}");
+            var started = gm.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}");
             assertThat(started.statusCode()).isEqualTo(200);
             JsonNode first = JSON.readTree(started.body());
             assertThat(first.path("status").asText()).isEqualTo("playing");
@@ -187,7 +187,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                 update.setLong(1, cityGame);
                 assertThat(update.executeUpdate()).isEqualTo(3);
             }
-            var repeated = gm.post("/api/lobbies/" + lobbyId + "/start", "{}");
+            var repeated = gm.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}");
             assertThat(repeated.statusCode()).isEqualTo(200);
             JsonNode second = JSON.readTree(repeated.body());
             assertThat(second.path("playSessionId").asText()).isEqualTo(first.path("playSessionId").asText());
@@ -196,13 +196,13 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             assertThat(session(connection, lobbyId)).isEqualTo(session);
             assertThat(sessionCount(connection, lobbyId)).isEqualTo(1);
             assertThat(gm.get("/api/lobbies/" + lobbyId).statusCode()).isEqualTo(200);
-            assertThat(gm.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":false}")
+            assertThat(gm.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":false}")
                     .statusCode()).isEqualTo(409);
 
             context.close();
             try (var restarted = start(database, "local", "prepared-game-fixtures")) {
                 var restartedGm = login(restarted, "user@athens.test");
-                var afterRestart = restartedGm.post("/api/lobbies/" + lobbyId + "/start", "{}");
+                var afterRestart = restartedGm.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}");
                 assertThat(afterRestart.statusCode()).isEqualTo(200);
                 JsonNode restartedBody = JSON.readTree(afterRestart.body());
                 assertThat(restartedBody.path("playSessionId").asText()).isEqualTo(first.path("playSessionId").asText());
@@ -234,7 +234,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             assertThat(body.path("followUpsEnabled").asBoolean()).isFalse();
             assertThat(body.path("participants").get(0).path("ready").asBoolean()).isTrue();
             assertThat(body.path("status").asText()).isEqualTo("waiting");
-            assertThat(admin.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":false}")
+            assertThat(admin.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":false}")
                     .statusCode()).isEqualTo(404);
             var join = admin.post("/api/lobbies/join", "{\"invitationToken\":\""
                     + JSON.readTree(user.get("/api/lobbies/" + lobbyId + "/invitation").body())
@@ -247,9 +247,9 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                     .containsExactlyInAnyOrder(1, 2);
             assertThat(members.get(0).path("ready").asBoolean()).isTrue();
             assertThat(members.get(1).path("ready").asBoolean()).isTrue();
-            assertThat(admin.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":false}")
+            assertThat(admin.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":false}")
                     .statusCode()).isEqualTo(409);
-            assertThat(user.post("/api/lobbies/" + lobbyId + "/start", "{}").statusCode()).isEqualTo(200);
+            assertThat(user.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}").statusCode()).isEqualTo(200);
         }
     }
 
@@ -270,7 +270,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
             assertThat(joins.stream().map(HttpResponse::statusCode).sorted().toList()).containsExactly(200, 409);
 
             var player = joins.get(0).statusCode() == 200 ? first : second;
-            assertThat(player.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+            assertThat(player.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                     .statusCode()).isEqualTo(200);
             assertThat(JSON.readTree(gm.get("/api/lobbies/" + lobbyId).body()).path("playerCount").asInt())
                     .isEqualTo(2);
@@ -289,14 +289,14 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                     .path("invitationToken").asText();
             assertThat(admin.post("/api/lobbies/join", "{\"invitationToken\":\"" + invitation + "\"}")
                     .statusCode()).isEqualTo(200);
-            assertThat(gm.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+            assertThat(gm.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                     .statusCode()).isEqualTo(200);
-            assertThat(admin.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+            assertThat(admin.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                     .statusCode()).isEqualTo(200);
 
             var raced = race(
-                    () -> admin.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":false}"),
-                    () -> gm.post("/api/lobbies/" + lobbyId + "/start", "{}"));
+                    () -> admin.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":false}"),
+                    () -> gm.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}"));
             int readinessStatus = raced.get(0).statusCode();
             int startStatus = raced.get(1).statusCode();
             assertThat(List.of(readinessStatus, startStatus)).containsExactlyInAnyOrder(200, 409);
@@ -310,12 +310,12 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                 assertThat(startStatus).isEqualTo(409);
                 assertThat(sessionCount(connection, lobbyId)).isZero();
                 assertThat(participantReady(afterRace, false)).isFalse();
-                assertThat(admin.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+                assertThat(admin.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                         .statusCode()).isEqualTo(200);
-                assertThat(gm.post("/api/lobbies/" + lobbyId + "/start", "{}").statusCode()).isEqualTo(200);
+                assertThat(gm.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}").statusCode()).isEqualTo(200);
             }
 
-            assertThat(admin.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":false}")
+            assertThat(admin.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":false}")
                     .statusCode()).isEqualTo(409);
             JsonNode frozen = JSON.readTree(session(connection, lobbyId).snapshot()).path("participants");
             assertThat(frozen.size()).isEqualTo(2);
@@ -336,9 +336,9 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                     .path("invitationToken").asText();
             assertThat(admin.post("/api/lobbies/join", "{\"invitationToken\":\"" + invitation + "\"}")
                     .statusCode()).isEqualTo(200);
-            assertThat(gm.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+            assertThat(gm.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                     .statusCode()).isEqualTo(200);
-            assertThat(admin.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+            assertThat(admin.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                     .statusCode()).isEqualTo(200);
 
             blocker.setAutoCommit(false);
@@ -355,7 +355,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                         () -> admin.post("/api/lobbies/join", "{\"invitationToken\":\"" + invitation + "\"}"));
                 await().atMost(Duration.ofSeconds(10)).until(() -> waitingAccountLocks(database) > 0);
 
-                var started = gm.post("/api/lobbies/" + lobbyId + "/start", "{}");
+                var started = gm.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}");
                 assertThat(started.statusCode()).isEqualTo(200);
                 blocker.commit();
 
@@ -383,9 +383,9 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                     .path("invitationToken").asText();
             assertThat(admin.post("/api/lobbies/join", "{\"invitationToken\":\"" + invitation + "\"}")
                     .statusCode()).isEqualTo(200);
-            assertThat(gm.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+            assertThat(gm.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                     .statusCode()).isEqualTo(200);
-            assertThat(admin.put("/api/lobbies/" + lobbyId + "/readiness", "{\"ready\":true}")
+            assertThat(admin.put("/api/lobbies/readiness", "{\"lobbyId\":" + lobbyId + ",\"ready\":true}")
                     .statusCode()).isEqualTo(200);
 
             var executor = Executors.newFixedThreadPool(9);
@@ -400,7 +400,7 @@ class LobbyLifecycleIntegrationTest extends Epic2IntegrationSupport {
                 }
                 Future<HttpResponse<String>> start = executor.submit(() -> {
                     gate.await();
-                    return gm.post("/api/lobbies/" + lobbyId + "/start", "{}");
+                    return gm.post("/api/lobbies/start", "{\"lobbyId\":" + lobbyId + "}");
                 });
                 gate.countDown();
                 assertThat(start.get().statusCode()).isEqualTo(200);

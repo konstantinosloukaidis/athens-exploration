@@ -25,7 +25,13 @@ public final class PlaySessionViews {
     public record ThreadView(int position, int totalLocations, int completedLocations) {
     }
 
-    public record LocationView(Long id, int threadPosition, int position, String clue, boolean completed) {
+    public record LocationView(
+            Long id,
+            int threadPosition,
+            int position,
+            String clue,
+            boolean completed,
+            String explanation) {
     }
 
     public record FollowUpView(

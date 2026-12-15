@@ -40,6 +40,10 @@ platform:
     allowed-origins: ${AUTH_ALLOWED_ORIGINS:http://localhost:8080,http://127.0.0.1:8080}
     test-bypass:
       enabled: false
+  arrival:
+    max-age: ${ARRIVAL_MAX_AGE:15s}
+    max-accuracy-meters: ${ARRIVAL_MAX_ACCURACY_METERS:50}
+    max-future-skew: ${ARRIVAL_MAX_FUTURE_SKEW:5s}
 
 management:
   endpoints:

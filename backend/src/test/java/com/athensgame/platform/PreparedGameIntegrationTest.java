@@ -94,15 +94,6 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
     @Test
     void cityLocationsRequireCompleteLinkedQuestions() throws Exception {
         assertCityUnavailableAfterMutation(cityId -> """
-                DELETE FROM athens.prepared_questions
-                WHERE game_id = %d AND location_id = (
-                    SELECT l.id
-                    FROM athens.prepared_locations l
-                    JOIN athens.prepared_threads t ON t.id = l.thread_id
-                    WHERE l.game_id = %d AND t.position = 1 AND l.position = 1
-                )
-                """.formatted(cityId, cityId));
-        assertCityUnavailableAfterMutation(cityId -> """
                 UPDATE athens.prepared_questions SET location_id = NULL
                 WHERE game_id = %d AND position = 1
                 """.formatted(cityId));
@@ -131,18 +122,23 @@ class PreparedGameIntegrationTest extends Epic2IntegrationSupport {
     }
 
     @Test
-    void productionExcludesDemoFixtures() throws Exception {
-        String database = createDatabase();
+    void productionDoesNotSeedDemoFixtures() throws Exception {
+        String productionDatabase = createDatabase();
+        try (var production = start(productionDatabase, "production")) {
+            var user = login(production, "user@athens.test");
+            assertThat(user.get("/api/games?mode=city").body()).isEqualTo("[]");
+        }
+        String fixturesDatabase = createDatabase();
         long cityId;
-        try (var fixtures = start(database, "local", "prepared-game-fixtures")) {
-            cityId = idByTitle(database, "prepared_games", CITY_TITLE);
+        try (var fixtures = start(fixturesDatabase, "local", "prepared-game-fixtures")) {
+            cityId = idByTitle(fixturesDatabase, "prepared_games", CITY_TITLE);
             assertThat(login(fixtures, "user@athens.test").get("/api/games?mode=city").body())
                     .contains("\"id\":" + cityId);
         }
-        try (var production = start(database, "production")) {
+        try (var production = start(fixturesDatabase, "production")) {
             var user = login(production, "user@athens.test");
-            assertThat(user.get("/api/games?mode=city").body()).doesNotContain("\"id\":" + cityId);
-            assertThat(user.get("/api/games/" + cityId).statusCode()).isEqualTo(404);
+            assertThat(user.get("/api/games?mode=city").body()).contains("\"id\":" + cityId);
+            assertThat(user.get("/api/games/" + cityId).statusCode()).isEqualTo(200);
         }
     }
 

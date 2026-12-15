@@ -1,10 +1,12 @@
 package com.athensgame.platform.services;
 
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Objects;
 
+import com.athensgame.platform.configurations.ArrivalProperties;
 import com.athensgame.platform.entities.PlaySession;
 import com.athensgame.platform.exceptions.ErrorCode;
 import com.athensgame.platform.exceptions.PlatformException;
@@ -16,12 +18,14 @@ import com.athensgame.platform.models.PlaySessionViews.FollowUpView;
 import com.athensgame.platform.models.PlaySessionViews.LocationView;
 import com.athensgame.platform.models.PlaySessionViews.OptionView;
 import com.athensgame.platform.models.PlaySessionViews.ThreadView;
+import com.athensgame.platform.models.PreparedGameSnapshot;
 import com.athensgame.platform.models.PreparedGameSnapshot.LocationContent;
 import com.athensgame.platform.models.PreparedGameSnapshot.ThreadContent;
 import com.athensgame.platform.models.enums.GameMode;
 import com.athensgame.platform.models.enums.LobbyStatus;
 import com.athensgame.platform.repositories.PlaySessionRepository;
 import com.athensgame.platform.services.lobby.LobbyStatusResolver;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,10 +35,26 @@ public class PlaySessionService {
 
     private final PlaySessionRepository sessions;
     private final LobbyStatusResolver statuses;
+    private final ArrivalProperties arrivalProperties;
+    private final Clock clock;
 
-    public PlaySessionService(PlaySessionRepository sessions, LobbyStatusResolver statuses) {
+    @Autowired
+    public PlaySessionService(
+            PlaySessionRepository sessions,
+            LobbyStatusResolver statuses,
+            ArrivalProperties arrivalProperties) {
+        this(sessions, statuses, arrivalProperties, Clock.systemUTC());
+    }
+
+    PlaySessionService(
+            PlaySessionRepository sessions,
+            LobbyStatusResolver statuses,
+            ArrivalProperties arrivalProperties,
+            Clock clock) {
         this.sessions = sessions;
         this.statuses = statuses;
+        this.arrivalProperties = arrivalProperties;
+        this.clock = clock;
     }
 
     public Details details(Long accountId, Long sessionId) {
@@ -64,7 +84,9 @@ public class PlaySessionService {
         if (location == null || !location.id().equals(request.locationId())) {
             throw new PlatformException(ErrorCode.LOCATION_UNAVAILABLE);
         }
-        if (!Double.isFinite(request.latitude()) || !Double.isFinite(request.longitude())
+        validateReading(request);
+        if (request.latitude() == null || request.longitude() == null
+                || !Double.isFinite(request.latitude()) || !Double.isFinite(request.longitude())
                 || distanceMeters(location, request.latitude(), request.longitude()) > location.arrivalRadiusMeters()) {
             throw new PlatformException(ErrorCode.ARRIVAL_NOT_VERIFIED);
         }
@@ -108,7 +130,7 @@ public class PlaySessionService {
         var progress = session.progress();
         session.progress(new PlaySessionProgress(
                 progress.activeThreadPosition(), progress.completedLocationIds(), progress.followUpAnswers(),
-                OffsetDateTime.now()));
+                OffsetDateTime.now(clock)));
         session.lobby().status(statuses.of(LobbyStatus.FINISHED));
         return view(session);
     }
@@ -124,7 +146,7 @@ public class PlaySessionService {
     }
 
     private void requireOpen(PlaySession session) {
-        if (session.progress().finishedAt() != null || !OffsetDateTime.now().isBefore(session.deadline())) {
+        if (session.progress().finishedAt() != null || !OffsetDateTime.now(clock).isBefore(session.deadline())) {
             throw new PlatformException(ErrorCode.PLAY_SESSION_CLOSED);
         }
     }
@@ -158,8 +180,16 @@ public class PlaySessionService {
         var locations = content.threads().stream().flatMap(thread -> thread.locations().stream()
                 .filter(location -> progress.completedLocationIds().contains(location.id())
                         || current != null && current.id().equals(location.id()))
-                .map(location -> new LocationView(location.id(), thread.position(), location.position(),
-                        location.clue(), progress.completedLocationIds().contains(location.id())))).toList();
+                .map(location -> {
+                    boolean completed = progress.completedLocationIds().contains(location.id());
+                    return new LocationView(
+                            location.id(),
+                            thread.position(),
+                            location.position(),
+                            location.clue(),
+                            completed,
+                            completed ? locationExplanation(content, location.id()) : null);
+                })).toList();
         var followUps = content.questions().stream()
                 .filter(question -> session.snapshot().rules().followUpsEnabled()
                         && progress.completedLocationIds().contains(question.locationId()))
@@ -173,11 +203,37 @@ public class PlaySessionService {
                             selected, correct, selected == null ? null : question.explanation());
                 }).toList();
         String status = progress.finishedAt() != null ? "finished"
-                : !OffsetDateTime.now().isBefore(session.deadline()) ? "expired"
+                : !OffsetDateTime.now(clock).isBefore(session.deadline()) ? "expired"
                 : allLocationsCompleted(session) ? "completed" : "playing";
         return new Details(session.id(), session.lobby().id(), content.title(), status, session.deadline(),
                 session.snapshot().rules().durationMinutes(), progress.activeThreadPosition(),
                 current == null ? null : current.id(), threads, locations, followUps);
+    }
+
+    private void validateReading(VerifyArrival request) {
+        long nowMillis = clock.millis();
+        Long timestamp = request.timestamp();
+        if (timestamp == null || timestamp <= 0) {
+            throw new PlatformException(ErrorCode.LOCATION_READING_STALE);
+        }
+        long ageMillis = nowMillis - timestamp;
+        if (ageMillis > arrivalProperties.maxAge().toMillis()
+                || -ageMillis > arrivalProperties.maxFutureSkew().toMillis()) {
+            throw new PlatformException(ErrorCode.LOCATION_READING_STALE);
+        }
+        Double accuracyMeters = request.accuracyMeters();
+        if (accuracyMeters == null || !Double.isFinite(accuracyMeters) || accuracyMeters < 0
+                || accuracyMeters > arrivalProperties.maxAccuracyMeters()) {
+            throw new PlatformException(ErrorCode.LOCATION_ACCURACY_INSUFFICIENT);
+        }
+    }
+
+    private String locationExplanation(PreparedGameSnapshot content, Long locationId) {
+        return content.questions().stream()
+                .filter(question -> locationId.equals(question.locationId()))
+                .map(PreparedGameSnapshot.QuestionContent::explanation)
+                .findFirst()
+                .orElse(null);
     }
 
     private double distanceMeters(LocationContent location, double latitude, double longitude) {
