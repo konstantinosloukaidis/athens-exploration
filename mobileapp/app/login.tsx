@@ -25,9 +25,13 @@ export default function LoginRoute() {
       if (useAuthStore.getState().account) router.replace('/');
       else setError(t('auth.signInFailed'));
     } catch (reason) {
-      setError(reason instanceof ApiError && reason.status === 401
-        ? t('auth.invalidCredentials')
-        : t('auth.signInFailed'));
+      if (reason instanceof ApiError && reason.status === 401) {
+        setError(t('auth.invalidCredentials'));
+      } else if (reason instanceof ApiError && reason.detail) {
+        setError(reason.detail);
+      } else {
+        setError(t('auth.signInFailed'));
+      }
     } finally {
       submitting.current = false;
       setPending(false);

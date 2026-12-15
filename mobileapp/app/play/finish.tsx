@@ -1,7 +1,7 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../src/api/client';
+import { formatApiError } from '../../src/api/errors';
 import { PlaySessionsApi } from '../../src/api/playSessions';
 import { getSessionClient } from '../../src/api/sessionClient';
 import ExpeditionPage from '../../src/features/expedition/ExpeditionPage';
@@ -10,9 +10,9 @@ import type { PlaySessionDetails } from '../../src/models/playSession';
 import { useLobbyModeStore } from '../../src/stores/lobbyModeStore';
 
 export default function FinishRoute() {
-  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
-  const id = Number(sessionId);
-  const validId = Number.isSafeInteger(id) && id > 0;
+  const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
+  const id = typeof sessionId === 'string' && /^[1-9][0-9]*$/.test(sessionId) ? Number(sessionId) : undefined;
+  const validId = id !== undefined && Number.isSafeInteger(id);
   const router = useRouter();
   const { t } = useTranslation();
   const api = useMemo(() => new PlaySessionsApi(getSessionClient()), []);
@@ -22,24 +22,23 @@ export default function FinishRoute() {
   const [error, setError] = useState<string>();
 
   const load = useCallback(async () => {
+    if (id === undefined) return;
     setLoading(true);
     setError(undefined);
     try {
       setSession(await api.details(id));
     } catch (failure) {
-      setError(failure instanceof ApiError
-        ? failure.detail || t('api.requestFailed', { status: failure.status })
-        : t('api.networkFailed'));
+      setError(formatApiError(failure, t));
     } finally {
       setLoading(false);
     }
   }, [api, id, t]);
 
   useFocusEffect(useCallback(() => {
-    if (validId) void load();
-  }, [validId, load]));
+    if (validId && id !== undefined) void load();
+  }, [validId, id, load]));
 
-  if (!validId) return <Redirect href="/lobbies" />;
+  if (!validId || id === undefined) return <Redirect href="/lobbies" />;
   if (session?.status === 'playing') {
     return <Redirect href={{ pathname: '/play/threads', params: { sessionId: id } }} />;
   }
@@ -70,12 +69,10 @@ export default function FinishRoute() {
             setLoading(true);
             setError(undefined);
             try {
-              await api.finish(id);
-              leave();
+              setSession(await api.finish(id));
+              refreshLobbies();
             } catch (failure) {
-              setError(failure instanceof ApiError
-                ? failure.detail || t('api.requestFailed', { status: failure.status })
-                : t('api.networkFailed'));
+              setError(formatApiError(failure, t));
             } finally {
               setLoading(false);
             }

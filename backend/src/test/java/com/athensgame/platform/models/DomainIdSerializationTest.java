@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
+import com.athensgame.platform.models.enums.GameMode;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -28,7 +29,7 @@ class DomainIdSerializationTest {
         assertThat(json(new AccountSummary(2L, "c@d.test", null, null)).get("username").isNull()).isTrue();
         assertThat(json(new LobbySummary(3L, "t", "WAITING", 1, 4, true)).get("id").isIntegralNumber()).isTrue();
         JsonNode game = json(new PreparedGameSummary(
-                4L, 1, "CITY", "t", "d", false, true,
+                4L, 1, ApiNames.of(GameMode.CITY), "t", "d", false, true,
                 new PreparedCitySettings(60, 4, 1, List.of(1), 1, true, 2, 2)));
         assertThat(game.get("id").isIntegralNumber()).isTrue();
         assertThat(game.get("premium").isBoolean()).isTrue();
@@ -39,7 +40,7 @@ class DomainIdSerializationTest {
     void lobbyDetailsNestedIdsAreNumbers() {
         var details = new LobbyLifecycleViews.LobbyDetails(
                 5L,
-                new LobbyLifecycleViews.SelectedGame(6L, 1, "CITY", "t"),
+                new LobbyLifecycleViews.SelectedGame(6L, 1, ApiNames.of(GameMode.CITY), "t"),
                 "WAITING", 4, 1, true, false,
                 List.of(new LobbyLifecycleViews.Participant(7L, true, false, 1)),
                 8L, null, null);

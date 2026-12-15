@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../src/api/client';
+import { formatApiError } from '../../src/api/errors';
 import { GamesApi } from '../../src/api/games';
 import { getSessionClient } from '../../src/api/sessionClient';
 import GameCatalogScreen from '../../src/features/games/GameCatalogScreen';
@@ -27,9 +27,7 @@ export default function CreateLobbyRoute() {
       if (active) setGames(result);
     }).catch((requestError: unknown) => {
       if (!active) return;
-      setError(requestError instanceof ApiError
-        ? requestError.detail || t('api.requestFailed', { status: requestError.status })
-        : t('api.networkFailed'));
+      setError(formatApiError(requestError, t));
     }).finally(() => {
       if (active) setLoading(false);
     });

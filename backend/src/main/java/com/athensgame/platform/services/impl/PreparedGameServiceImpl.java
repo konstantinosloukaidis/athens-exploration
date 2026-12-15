@@ -106,13 +106,14 @@ public class PreparedGameServiceImpl implements PreparedGameService {
     }
 
     private static PreparedGameSnapshot.Rules rules(PreparedGame game) {
-        return switch (game.mode()) {
+        GameMode mode = game.mode();
+        return switch (mode) {
             case CITY -> new PreparedGameSnapshot.Rules(
-                    GameMode.CITY, 30, 2,
+                    mode, 30, 2,
                     new PreparedGameSnapshot.CityRules(2, List.of(2, 1), 1, true, 1, 2),
                     null);
             case MUSEUM -> new PreparedGameSnapshot.Rules(
-                    GameMode.MUSEUM, 30, 2, null,
+                    mode, 30, 2, null,
                     new PreparedGameSnapshot.MuseumRules(5, 2, 1));
         };
     }
