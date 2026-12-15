@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../src/api/client';
+import { formatApiError } from '../../src/api/errors';
 import { LobbiesApi } from '../../src/api/lobbies';
 import { getSessionClient } from '../../src/api/sessionClient';
 import JoinLobbyScreen from '../../src/features/lobbies/JoinLobbyScreen';
@@ -20,6 +20,7 @@ export default function JoinLobbyRoute() {
     <JoinLobbyScreen
       joining={joining}
       error={error}
+      onClearError={() => setError(undefined)}
       onJoin={async (invitationToken) => {
         setJoining(true);
         setError(undefined);
@@ -29,9 +30,7 @@ export default function JoinLobbyRoute() {
           refreshLobbies();
           router.replace('/lobbies');
         } catch (requestError) {
-          setError(requestError instanceof ApiError
-            ? requestError.detail || t('api.requestFailed', { status: requestError.status })
-            : t('api.networkFailed'));
+          setError(formatApiError(requestError, t));
         } finally {
           setJoining(false);
         }

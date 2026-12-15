@@ -6,9 +6,9 @@ import FollowUpsScreen from '../../src/features/expedition/FollowUpsScreen';
 import { usePlaySessionController } from '../../src/features/expedition/usePlaySessionController';
 
 export default function FollowUpsRoute() {
-  const { sessionId, locationId } = useLocalSearchParams<{ sessionId: string; locationId?: string }>();
-  const id = Number(sessionId);
-  const validId = Number.isSafeInteger(id) && id > 0;
+  const { sessionId, locationId } = useLocalSearchParams<{ sessionId?: string; locationId?: string }>();
+  const id = typeof sessionId === 'string' && /^[1-9][0-9]*$/.test(sessionId) ? Number(sessionId) : undefined;
+  const validId = id !== undefined && Number.isSafeInteger(id);
   const router = useRouter();
   const { t } = useTranslation();
   const [questionId, setQuestionId] = useState<number>();
@@ -23,7 +23,7 @@ export default function FollowUpsRoute() {
     run,
     load,
     takeover,
-  } = usePlaySessionController(id, validId);
+  } = usePlaySessionController(id ?? 0, validId);
   const questions = session?.followUps.filter((item) => !locationId || item.locationId === Number(locationId)) ?? [];
   const question = questions.find((item) => item.id === questionId)
     ?? questions.find((item) => item.selectedOptionPosition === null)
@@ -34,7 +34,7 @@ export default function FollowUpsRoute() {
     if (validId) void load();
   }, [validId, load]));
 
-  if (!validId) return <Redirect href="/lobbies" />;
+  if (!validId || id === undefined) return <Redirect href="/lobbies" />;
   if (session?.status === 'finished' || session?.status === 'expired' || session && !question) {
     return <Redirect href={{ pathname: destination, params: { sessionId: id } }} />;
   }

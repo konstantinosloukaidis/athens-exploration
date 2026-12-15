@@ -16,11 +16,24 @@ export class PlaySessionsApi {
     }).then((response) => response.json());
   }
 
-  verifyArrival(sessionId: number, locationId: number, latitude: number, longitude: number): Promise<PlaySessionDetails> {
+  verifyArrival(
+    sessionId: number,
+    locationId: number,
+    latitude: number,
+    longitude: number,
+    accuracyMeters: number,
+    timestamp: number,
+  ): Promise<PlaySessionDetails> {
     return this.client.request(`/api/play-sessions/${sessionId}/arrivals`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ locationId, latitude, longitude }),
+      body: JSON.stringify({
+        locationId,
+        latitude,
+        longitude,
+        accuracyMeters,
+        timestamp,
+      }),
     }).then((response) => response.json());
   }
 

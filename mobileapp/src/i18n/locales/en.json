@@ -230,8 +230,20 @@
       "finished": "This expedition has finished. Your party's progress has been saved.",
       "expiredTitle": "Session ended",
       "expired": "The session time limit has been reached. Your party's progress has been saved.",
-      "back": "Back to expeditions"
+      "back": "Back to expeditions",
+      "resultsTitle": "Expedition results",
+      "locationLabel": "Thread {{thread}} · Location {{location}}",
+      "locationCompleted": "Completed",
+      "locationUnfinished": "Unfinished",
+      "followUpsSummary": "{{answered}} of {{total}} optional follow-ups answered"
     }
+  },
+  "archive": {
+    "title": "Expedition Archive",
+    "subtitle": "Review your completed City and Museum expeditions.",
+    "count": "{{count}} completed",
+    "emptyTitle": "No archived expeditions",
+    "emptyBody": "Finished City and Museum lobbies will appear here once completed."
   },
   "expeditionPreview": {
     "common": {
@@ -304,5 +316,18 @@
       "optionHomer": "Homer",
       "optionHerodotus": "Herodotus"
     }
+  },
+  "location": {
+    "acquiring": "Acquiring GPS signal…",
+    "ready": "GPS signal ready (±{{meters}} m)",
+    "readyNoAccuracy": "GPS signal ready",
+    "uncertain": "Your GPS accuracy is currently too uncertain to verify arrival. Move to an open area and recalibrate GPS.",
+    "stale": "Your GPS reading is outdated. Recalibrate GPS to get a fresh location fix.",
+    "recalibrate": "Recalibrate GPS",
+    "servicesDisabled": "Location services are turned off. Enable GPS on your device to verify your arrival.",
+    "permissionDenied": "Location permission is required to verify your arrival.",
+    "permissionBlocked": "Location permission is blocked. Open your device settings to allow location access.",
+    "unavailable": "Unable to read your current GPS location. Move to an open area and try again.",
+    "openSettings": "Open device settings"
   }
 }

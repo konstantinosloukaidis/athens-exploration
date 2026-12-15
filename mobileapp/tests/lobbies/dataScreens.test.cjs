@@ -108,6 +108,16 @@ test('join form submits a trimmed invitation token and shows actual request erro
   const failed = elements(JoinLobbyScreen({ joining: false, error: 'api.requestFailed', onJoin() {} }));
   assert.ok(failed.some((element) => element.props.description === 'api.requestFailed'));
   assert.ok(!failed.some((element) => element.type.name === 'JoinLobbyPreview'));
+
+  let cleared = 0;
+  const withClear = elements(JoinLobbyScreen({
+    joining: false,
+    error: 'api.requestFailed',
+    onJoin() {},
+    onClearError: () => cleared++,
+  }));
+  withClear.find((element) => element.type.name === 'InputField').props.onChangeText('NEW123');
+  assert.equal(cleared, 1);
 });
 
 const cityLobby = {

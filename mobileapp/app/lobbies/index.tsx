@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import PersonalLobbiesScreen from '../../src/features/lobbies/PersonalLobbiesScreen';
-import { ApiError } from '../../src/api/client';
+import { formatApiError } from '../../src/api/errors';
 import { LobbiesApi } from '../../src/api/lobbies';
 import { getSessionClient } from '../../src/api/sessionClient';
 import type { LobbySummary } from '../../src/models/lobby';
-import { useLobbyModeStore } from '../../src/stores/lobbyModeStore';
+import { parseLobbyMode, useLobbyModeStore } from '../../src/stores/lobbyModeStore';
 import { useExpeditionPreviewStore } from '../../src/stores/expeditionPreviewStore';
 import { useTranslation } from 'react-i18next';
 
 export default function PersonalLobbiesRoute() {
   const router = useRouter();
+  const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
+  const requestedMode = parseLobbyMode(modeParam);
   const { t } = useTranslation();
   const mode = useLobbyModeStore((state) => state.mode);
   const setMode = useLobbyModeStore((state) => state.setMode);
@@ -22,6 +24,10 @@ export default function PersonalLobbiesRoute() {
   const [retryVersion, setRetryVersion] = useState(0);
 
   useEffect(() => {
+    if (requestedMode) setMode(requestedMode);
+  }, [requestedMode, setMode]);
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
     setError(undefined);
@@ -29,9 +35,7 @@ export default function PersonalLobbiesRoute() {
       if (active) setLobbies(result);
     }).catch((requestError: unknown) => {
       if (!active) return;
-      setError(requestError instanceof ApiError
-        ? requestError.detail || t('api.requestFailed', { status: requestError.status })
-        : t('api.networkFailed'));
+      setError(formatApiError(requestError, t));
     }).finally(() => {
       if (active) setLoading(false);
     });

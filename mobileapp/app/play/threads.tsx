@@ -6,9 +6,9 @@ import ThreadsScreen from '../../src/features/expedition/ThreadsScreen';
 import { usePlaySessionController } from '../../src/features/expedition/usePlaySessionController';
 
 export default function ThreadsRoute() {
-  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
-  const id = Number(sessionId);
-  const validId = Number.isSafeInteger(id) && id > 0;
+  const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
+  const id = typeof sessionId === 'string' && /^[1-9][0-9]*$/.test(sessionId) ? Number(sessionId) : undefined;
+  const validId = id !== undefined && Number.isSafeInteger(id);
   const router = useRouter();
   const { t } = useTranslation();
   const {
@@ -22,13 +22,13 @@ export default function ThreadsRoute() {
     run,
     load,
     takeover,
-  } = usePlaySessionController(id, validId);
+  } = usePlaySessionController(id ?? 0, validId);
 
   useFocusEffect(useCallback(() => {
     if (validId) void load();
   }, [validId, load]));
 
-  if (!validId) return <Redirect href="/lobbies" />;
+  if (!validId || id === undefined) return <Redirect href="/lobbies" />;
   if (session && session.status !== 'playing') {
     return <Redirect href={{ pathname: '/play/finish', params: { sessionId: id } }} />;
   }

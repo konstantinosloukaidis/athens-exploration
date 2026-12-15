@@ -1,10 +1,19 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import * as Location from 'expo-location';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import ClueScreen from '../../src/features/expedition/ClueScreen';
 import ExpeditionPage from '../../src/features/expedition/ExpeditionPage';
 import { usePlaySessionController } from '../../src/features/expedition/usePlaySessionController';
+import { useForegroundLocation } from '../../src/features/location/useLocation';
+import { validateLocationReading, type LocationErrorCode } from '../../src/models/location';
+import { useLocationStore } from '../../src/stores/locationStore';
+
+function locationErrorKey(code: LocationErrorCode | null): string {
+  if (code === 'services_disabled') return 'location.servicesDisabled';
+  if (code === 'permission_blocked') return 'location.permissionBlocked';
+  if (code === 'permission_denied') return 'location.permissionDenied';
+  return 'location.unavailable';
+}
 
 export default function ClueRoute() {
   const { sessionId, locationId } = useLocalSearchParams<{ sessionId: string; locationId: string }>();
@@ -31,6 +40,12 @@ export default function ClueRoute() {
   } = usePlaySessionController(id, validId);
   const location = session?.locations.find((item) => item.id === Number(locationId));
   const thread = session?.threads.find((item) => item.position === location?.threadPosition);
+  const {
+    status: gpsStatus,
+    currentLocation,
+    fetchCurrentPosition,
+    openSettings,
+  } = useForegroundLocation({ watch: Boolean(session && location && !location.completed) });
 
   useFocusEffect(useCallback(() => {
     if (validId) void load();
@@ -43,6 +58,22 @@ export default function ClueRoute() {
   if (session && (!location || !thread)) {
     return <Redirect href={{ pathname: '/play/threads', params: { sessionId: id } }} />;
   }
+
+  const gpsUncertain = Boolean(currentLocation && !validateLocationReading(currentLocation).valid);
+
+  const acquireValidatedReading = useCallback(async () => {
+    const reading = await fetchCurrentPosition();
+    if (!reading) {
+      setError(t(locationErrorKey(useLocationStore.getState().errorCode)));
+      return null;
+    }
+    const validation = validateLocationReading(reading);
+    if (!validation.valid) {
+      setError(t(validation.reason === 'stale' ? 'location.stale' : 'location.uncertain'));
+      return null;
+    }
+    return reading;
+  }, [fetchCurrentPosition, t]);
 
   return (
     <ExpeditionPage
@@ -63,17 +94,29 @@ export default function ClueRoute() {
           totalLocations={thread.totalLocations}
           loading={loading}
           locked={locked}
+          gpsAccuracyMeters={currentLocation?.accuracy}
+          gpsAcquiring={gpsStatus === 'requesting'}
+          gpsUncertain={gpsUncertain}
+          permissionBlocked={gpsStatus === 'permission_blocked'}
+          onOpenSettings={() => { void openSettings(); }}
+          onRecalibrate={async () => {
+            setError(undefined);
+            await acquireValidatedReading();
+          }}
           onVerifyArrival={async () => {
             setLoading(true);
             setError(undefined);
             try {
-              const permission = await Location.requestForegroundPermissionsAsync();
-              if (!permission.granted) {
-                setError(t('expedition.clue.permissionDenied'));
-                return;
-              }
-              const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-              const next = await api.verifyArrival(id, location.id, coords.latitude, coords.longitude);
+              const reading = await acquireValidatedReading();
+              if (!reading || reading.accuracy === null) return;
+              const next = await api.verifyArrival(
+                id,
+                location.id,
+                reading.latitude,
+                reading.longitude,
+                reading.accuracy,
+                reading.timestamp,
+              );
               markOnline();
               setSession(next);
             } catch (failure) {

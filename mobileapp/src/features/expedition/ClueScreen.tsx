@@ -12,11 +12,30 @@ type Props = {
   totalLocations: number;
   loading: boolean;
   locked?: boolean;
+  gpsAccuracyMeters?: number | null;
+  gpsAcquiring?: boolean;
+  gpsUncertain?: boolean;
+  permissionBlocked?: boolean;
+  onOpenSettings?(): void;
+  onRecalibrate?(): void;
   onVerifyArrival(): void;
   onContinue(): void;
 };
 
-export default function ClueScreen({ location, totalLocations, loading, locked = false, onVerifyArrival, onContinue }: Props) {
+export default function ClueScreen({
+  location,
+  totalLocations,
+  loading,
+  locked = false,
+  gpsAccuracyMeters,
+  gpsAcquiring,
+  gpsUncertain,
+  permissionBlocked,
+  onOpenSettings,
+  onRecalibrate,
+  onVerifyArrival,
+  onContinue,
+}: Props) {
   const { t } = useTranslation();
   const explanation = location.explanation?.trim();
   const disabled = loading || locked;
@@ -30,6 +49,20 @@ export default function ClueScreen({ location, totalLocations, loading, locked =
         <Text style={[sharedStyles.detail, styles.status]}>
           {t(location.completed ? 'expedition.clue.verified' : 'expedition.clue.pending')}
         </Text>
+        {!location.completed && (gpsAcquiring || gpsAccuracyMeters !== undefined) && (
+          <Text style={[sharedStyles.detail, styles.status]}>
+            {gpsAcquiring
+              ? t('location.acquiring')
+              : typeof gpsAccuracyMeters === 'number'
+                ? t('location.ready', { meters: Math.round(gpsAccuracyMeters) })
+                : t('location.readyNoAccuracy')}
+          </Text>
+        )}
+        {!location.completed && !gpsAcquiring && gpsUncertain && (
+          <Text style={[sharedStyles.detail, styles.status]}>
+            {t('location.uncertain')}
+          </Text>
+        )}
       </Card>
       {location.completed && explanation ? (
         <Notice
@@ -45,6 +78,22 @@ export default function ClueScreen({ location, totalLocations, loading, locked =
           disabled={disabled}
           onPress={location.completed ? onContinue : onVerifyArrival}
         />
+        {!location.completed && !gpsAcquiring && gpsUncertain && onRecalibrate && (
+          <Button
+            label={t('location.recalibrate')}
+            variant="outline"
+            disabled={loading}
+            onPress={onRecalibrate}
+          />
+        )}
+        {!location.completed && permissionBlocked && onOpenSettings && (
+          <Button
+            label={t('location.openSettings')}
+            variant="outline"
+            disabled={loading}
+            onPress={onOpenSettings}
+          />
+        )}
       </View>
     </>
   );

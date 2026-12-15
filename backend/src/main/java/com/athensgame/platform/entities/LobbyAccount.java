@@ -105,7 +105,7 @@ public class LobbyAccount extends AuditedEntity {
     }
 
     public GameMode mode() {
-        return GameMode.valueOf(mode.name());
+        return mode.gameMode();
     }
 
     public boolean gameMaster() {

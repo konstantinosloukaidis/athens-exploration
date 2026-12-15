@@ -12,7 +12,7 @@ import com.athensgame.platform.repositories.AccountRepository;
 import com.athensgame.platform.repositories.LobbyAccountRepository;
 import com.athensgame.platform.repositories.LobbyRepository;
 import com.athensgame.platform.repositories.LobbyStateRepository;
-import com.athensgame.platform.repositories.ModeRepository;
+import com.athensgame.platform.services.lobby.GameModeResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -31,7 +31,7 @@ public class LobbyFixturesConfiguration {
             AccountRepository accounts,
             LobbyRepository lobbies,
             LobbyAccountRepository memberships,
-            ModeRepository modes,
+            GameModeResolver modes,
             LobbyStateRepository states) {
         return new FixtureRunner(accounts, lobbies, memberships, modes, states);
     }
@@ -47,14 +47,14 @@ public class LobbyFixturesConfiguration {
         private final AccountRepository accounts;
         private final LobbyRepository lobbies;
         private final LobbyAccountRepository memberships;
-        private final ModeRepository modes;
+        private final GameModeResolver modes;
         private final LobbyStateRepository states;
 
         FixtureRunner(
                 AccountRepository accounts,
                 LobbyRepository lobbies,
                 LobbyAccountRepository memberships,
-                ModeRepository modes,
+                GameModeResolver modes,
                 LobbyStateRepository states) {
             this.accounts = accounts;
             this.lobbies = lobbies;
@@ -70,10 +70,8 @@ public class LobbyFixturesConfiguration {
                     .orElseThrow(() -> new IllegalStateException("Default fixture account user@athens.test is missing"));
             Account admin = accounts.findByEmail("admin@athens.test")
                     .orElseThrow(() -> new IllegalStateException("Default fixture account admin@athens.test is missing"));
-            Mode city = modes.findByName(GameMode.CITY.name())
-                    .orElseThrow(() -> new IllegalStateException("Game mode CITY is missing"));
-            Mode museum = modes.findByName(GameMode.MUSEUM.name())
-                    .orElseThrow(() -> new IllegalStateException("Game mode MUSEUM is missing"));
+            Mode city = modes.of(GameMode.CITY);
+            Mode museum = modes.of(GameMode.MUSEUM);
             LobbyState waiting = states.findByName(LobbyStatus.WAITING.name())
                     .orElseThrow(() -> new IllegalStateException("Lobby status WAITING is missing"));
 

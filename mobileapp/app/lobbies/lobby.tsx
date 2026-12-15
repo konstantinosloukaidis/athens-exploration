@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share } from 'react-native';
 import { ApiError } from '../../src/api/client';
+import { formatApiError } from '../../src/api/errors';
 import { LobbiesApi } from '../../src/api/lobbies';
 import { getSessionClient } from '../../src/api/sessionClient';
 import LobbyRoomScreen from '../../src/features/lobbies/LobbyRoomScreen';
@@ -34,9 +35,7 @@ export default function LobbyRoomRoute() {
     try {
       setDetails(await action());
     } catch (failure: unknown) {
-      setError(failure instanceof ApiError
-        ? failure.detail || t('api.requestFailed', { status: failure.status })
-        : t('api.networkFailed'));
+      setError(formatApiError(failure, t));
     } finally {
       setLoading(false);
     }

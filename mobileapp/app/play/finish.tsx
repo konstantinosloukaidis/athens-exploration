@@ -7,15 +7,16 @@ import { usePlaySessionController } from '../../src/features/expedition/usePlayS
 import { useLobbyModeStore } from '../../src/stores/lobbyModeStore';
 
 export default function FinishRoute() {
-  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
-  const id = Number(sessionId);
-  const validId = Number.isSafeInteger(id) && id > 0;
+  const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
+  const id = typeof sessionId === 'string' && /^[1-9][0-9]*$/.test(sessionId) ? Number(sessionId) : undefined;
+  const validId = id !== undefined && Number.isSafeInteger(id);
   const router = useRouter();
   const { t } = useTranslation();
   const refreshLobbies = useLobbyModeStore((state) => state.refreshLobbies);
   const {
     api,
     session,
+    setSession,
     loading,
     setLoading,
     error,
@@ -28,13 +29,13 @@ export default function FinishRoute() {
     markOnline,
     load,
     takeover,
-  } = usePlaySessionController(id, validId);
+  } = usePlaySessionController(id ?? 0, validId);
 
   useFocusEffect(useCallback(() => {
-    if (validId) void load();
-  }, [validId, load]));
+    if (validId && id !== undefined) void load();
+  }, [validId, id, load]));
 
-  if (!validId) return <Redirect href="/lobbies" />;
+  if (!validId || id === undefined) return <Redirect href="/lobbies" />;
   if (session?.status === 'playing') {
     return <Redirect href={{ pathname: '/play/threads', params: { sessionId: id } }} />;
   }
@@ -74,9 +75,9 @@ export default function FinishRoute() {
             setLoading(true);
             setError(undefined);
             try {
-              await api.finish(id);
+              setSession(await api.finish(id));
               markOnline();
-              leave();
+              refreshLobbies();
             } catch (failure) {
               handleFailure(failure);
             } finally {
