@@ -10,11 +10,29 @@ type Props = {
   location: ExpeditionLocation;
   totalLocations: number;
   loading: boolean;
+  gpsAccuracyMeters?: number | null;
+  gpsAcquiring?: boolean;
+  gpsUncertain?: boolean;
+  permissionBlocked?: boolean;
+  onOpenSettings?(): void;
+  onRecalibrate?(): void;
   onVerifyArrival(): void;
   onContinue(): void;
 };
 
-export default function ClueScreen({ location, totalLocations, loading, onVerifyArrival, onContinue }: Props) {
+export default function ClueScreen({
+  location,
+  totalLocations,
+  loading,
+  gpsAccuracyMeters,
+  gpsAcquiring,
+  gpsUncertain,
+  permissionBlocked,
+  onOpenSettings,
+  onRecalibrate,
+  onVerifyArrival,
+  onContinue,
+}: Props) {
   const { t } = useTranslation();
   return (
     <>
@@ -26,6 +44,20 @@ export default function ClueScreen({ location, totalLocations, loading, onVerify
         <Text style={[sharedStyles.detail, styles.status]}>
           {t(location.completed ? 'expedition.clue.verified' : 'expedition.clue.pending')}
         </Text>
+        {!location.completed && (gpsAcquiring || gpsAccuracyMeters !== undefined) && (
+          <Text style={[sharedStyles.detail, styles.status]}>
+            {gpsAcquiring
+              ? t('location.acquiring')
+              : typeof gpsAccuracyMeters === 'number'
+                ? t('location.ready', { meters: Math.round(gpsAccuracyMeters) })
+                : t('location.readyNoAccuracy')}
+          </Text>
+        )}
+        {!location.completed && !gpsAcquiring && gpsUncertain && (
+          <Text style={[sharedStyles.detail, styles.status]}>
+            {t('location.uncertain')}
+          </Text>
+        )}
       </Card>
       <View style={styles.actions}>
         <Button
@@ -33,6 +65,22 @@ export default function ClueScreen({ location, totalLocations, loading, onVerify
           disabled={loading}
           onPress={location.completed ? onContinue : onVerifyArrival}
         />
+        {!location.completed && !gpsAcquiring && gpsUncertain && onRecalibrate && (
+          <Button
+            label={t('location.recalibrate')}
+            variant="outline"
+            disabled={loading}
+            onPress={onRecalibrate}
+          />
+        )}
+        {!location.completed && permissionBlocked && onOpenSettings && (
+          <Button
+            label={t('location.openSettings')}
+            variant="outline"
+            disabled={loading}
+            onPress={onOpenSettings}
+          />
+        )}
       </View>
     </>
   );

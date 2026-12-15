@@ -281,5 +281,18 @@
       "optionHomer": "Homer",
       "optionHerodotus": "Herodotus"
     }
+  },
+  "location": {
+    "acquiring": "Acquiring GPS signal…",
+    "ready": "GPS signal ready (±{{meters}} m)",
+    "readyNoAccuracy": "GPS signal ready",
+    "uncertain": "Your GPS accuracy is currently too uncertain to verify arrival. Move to an open area and recalibrate GPS.",
+    "stale": "Your GPS reading is outdated. Recalibrate GPS to get a fresh location fix.",
+    "recalibrate": "Recalibrate GPS",
+    "servicesDisabled": "Location services are turned off. Enable GPS on your device to verify your arrival.",
+    "permissionDenied": "Location permission is required to verify your arrival.",
+    "permissionBlocked": "Location permission is blocked. Open your device settings to allow location access.",
+    "unavailable": "Unable to read your current GPS location. Move to an open area and try again.",
+    "openSettings": "Open device settings"
   }
 }

@@ -5,7 +5,15 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "athens-history-game",
-    "plugins": ["expo-router", "expo-location"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Athens History Game to verify your arrival at expedition locations."
+        }
+      ]
+    ],
     "locales": {
       "en": "./src/i18n/native/en.json",
       "el": "./src/i18n/native/el.json"
