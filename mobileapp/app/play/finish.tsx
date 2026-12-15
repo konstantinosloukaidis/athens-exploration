@@ -70,8 +70,8 @@ export default function FinishRoute() {
             setLoading(true);
             setError(undefined);
             try {
-              await api.finish(id);
-              leave();
+              setSession(await api.finish(id));
+              refreshLobbies();
             } catch (failure) {
               setError(failure instanceof ApiError
                 ? failure.detail || t('api.requestFailed', { status: failure.status })

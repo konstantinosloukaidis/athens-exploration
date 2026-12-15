@@ -199,12 +199,16 @@ test('shared footer opens Explore and Personal Lobbies', () => {
     const items = nodes(tree);
     const explore = items.find((node) => node.type === 'Pressable' && node.props.accessibilityLabel === 'navigation.explore');
     const lobbies = items.find((node) => node.type === 'Pressable' && node.props.accessibilityLabel === 'navigation.lobbies');
+    const archive = items.find((node) => node.type === 'Pressable' && node.props.accessibilityLabel === 'navigation.archive');
     assert.equal(explore.props.accessibilityState.selected, false);
     assert.equal(lobbies.props.accessibilityState.selected, true);
+    assert.equal(archive.props.accessibilityState.selected, false);
     explore.props.onPress();
     assert.equal(calls[0], '/');
     lobbies.props.onPress();
     assert.equal(calls[1], '/lobbies');
+    archive.props.onPress();
+    assert.equal(calls[2], '/archive');
   }
 });
 
@@ -229,6 +233,8 @@ test('startup opens login without making an identity request', (t) => {
 test('root protects every route by session identity', () => {
   const routes = [
     'index', 'lobbies/index', 'lobbies/create', 'lobbies/join', 'lobbies/lobby', 'lobbies/settings/[gameId]',
+    'archive',
+    'play/threads', 'play/clue', 'play/follow-ups', 'play/finish',
     'preview/lobby', 'preview/threads', 'preview/clue', 'preview/follow-ups', 'preview/finish',
   ];
   for (const [account, expected] of [[null, [true, false]], [{ id: 'account-id' }, [false, true]]]) {
@@ -249,6 +255,8 @@ test('authenticated navigation keeps the shell above the changing screen stack',
 
   for (const pathname of [
     '/lobbies', '/lobbies/join', '/lobbies/create', '/lobbies/lobby', '/lobbies/settings/game-id',
+    '/archive',
+    '/play/threads', '/play/clue', '/play/follow-ups', '/play/finish',
     '/preview/lobby', '/preview/threads', '/preview/clue', '/preview/follow-ups', '/preview/finish', '/',
   ]) {
     layout.state.pathname = pathname;
@@ -256,7 +264,8 @@ test('authenticated navigation keeps the shell above the changing screen stack',
     assert.equal(next.type, explore.type);
     assert.equal(next.key, explore.key);
     assert.equal(next.props.children.type, explore.props.children.type);
-    assert.equal(next.props.activeTab, pathname === '/' ? 'explore' : 'lobbies');
+    const expectedTab = pathname === '/archive' ? 'archive' : pathname === '/' ? 'explore' : 'lobbies';
+    assert.equal(next.props.activeTab, expectedTab);
   }
 
   layout.state.account = null;

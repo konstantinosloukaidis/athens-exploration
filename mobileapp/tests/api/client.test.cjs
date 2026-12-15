@@ -166,16 +166,16 @@ test('lobby details and lifecycle mutations use the backend contracts', async (t
   assert.deepEqual(await lobbies.start(8), started);
   assert.deepEqual(calls.map(({ url }) => url), [
     `${baseUrl}/api/lobbies/8`,
-    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/8/readiness`,
-    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/8/start`,
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/readiness`,
+    `${baseUrl}/api/auth/csrf`, `${baseUrl}/api/lobbies/start`,
   ]);
   assert.equal(calls[2].options.method, 'PUT');
-  assert.deepEqual(JSON.parse(calls[2].options.body), { ready: true });
+  assert.deepEqual(JSON.parse(calls[2].options.body), { lobbyId: 8, ready: true });
   assert.equal(calls[2].options.headers.get('X-CSRF-TOKEN'), 'ready-csrf');
   assert.equal(calls[4].options.method, 'POST');
   assert.equal(calls[4].options.headers.get('X-CSRF-TOKEN'), 'start-csrf');
   assert.equal(calls[4].options.headers.get('Content-Type'), 'application/json');
-  assert.deepEqual(JSON.parse(calls[4].options.body), {});
+  assert.deepEqual(JSON.parse(calls[4].options.body), { lobbyId: 8 });
 });
 
 test('lobby write failures reject with the backend status instead of empty success data', async (t) => {

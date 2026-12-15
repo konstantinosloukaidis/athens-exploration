@@ -16,7 +16,7 @@ const brandLogo = require('../../assets/ui/brand-logo.png');
 const profileAvatar = require('../../assets/ui/profile-avatar.jpg');
 
 type AppChromeProps = {
-  activeTab: 'explore' | 'lobbies';
+  activeTab: 'explore' | 'lobbies' | 'archive';
   children: React.ReactNode;
 };
 
@@ -137,10 +137,22 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
             {t('navigation.lobbies')}
           </Text>
         </Pressable>
-        <View style={styles.navigationItem}>
-          <MaterialIcons name="history-edu" size={24} color={theme.colors.textSecondary} />
-          <Text style={styles.navigationLabel}>{t('navigation.archive')}</Text>
-        </View>
+        <Pressable
+          onPress={() => router.navigate('/archive')}
+          accessibilityRole="tab"
+          accessibilityLabel={t('navigation.archive')}
+          accessibilityState={{ selected: activeTab === 'archive' }}
+          style={({ pressed }) => [styles.navigationItem, activeTab === 'archive' && styles.activeNavigationItem, pressed && styles.pressedNavigationItem]}
+        >
+          <MaterialIcons
+            name="history-edu"
+            size={24}
+            color={activeTab === 'archive' ? theme.colors.primaryContainer : theme.colors.textSecondary}
+          />
+          <Text style={activeTab === 'archive' ? styles.activeNavigationLabel : styles.navigationLabel}>
+            {t('navigation.archive')}
+          </Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
