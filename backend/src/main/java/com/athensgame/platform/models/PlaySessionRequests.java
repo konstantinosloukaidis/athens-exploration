@@ -17,7 +17,9 @@ public final class PlaySessionRequests {
     public record VerifyArrival(
             @Positive long locationId,
             @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,
-            @NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude) {
+            @NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude,
+            @NotNull @DecimalMin("0") Double accuracyMeters,
+            @NotNull Long timestamp) {
     }
 
     public record AnswerFollowUp(@Positive long questionId, @Min(1) int optionPosition) {

@@ -24,6 +24,8 @@ public enum ErrorCode {
     PLAY_SESSION_CLOSED(HttpStatus.CONFLICT, "This play session has ended"),
     THREAD_UNAVAILABLE(HttpStatus.CONFLICT, "Choose an unfinished thread"),
     LOCATION_UNAVAILABLE(HttpStatus.CONFLICT, "This is not the current location"),
+    LOCATION_READING_STALE(HttpStatus.CONFLICT, "Location reading is too old; please recalibrate GPS"),
+    LOCATION_ACCURACY_INSUFFICIENT(HttpStatus.CONFLICT, "Location accuracy is insufficient; please recalibrate GPS"),
     ARRIVAL_NOT_VERIFIED(HttpStatus.CONFLICT, "You have not reached this location yet"),
     FOLLOW_UP_UNAVAILABLE(HttpStatus.CONFLICT, "This follow-up or answer is unavailable"),
     FOLLOW_UP_ANSWERED(HttpStatus.CONFLICT, "This follow-up has already been answered"),

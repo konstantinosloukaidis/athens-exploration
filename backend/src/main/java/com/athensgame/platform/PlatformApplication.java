@@ -1,5 +1,6 @@
 package com.athensgame.platform;
 
+import com.athensgame.platform.configurations.ArrivalProperties;
 import com.athensgame.platform.configurations.DatabaseConfiguration;
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.boot.SpringApplication;
@@ -9,7 +10,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 
 @SpringBootApplication
-@EnableConfigurationProperties(DatabaseConfiguration.class)
+@EnableConfigurationProperties({DatabaseConfiguration.class, ArrivalProperties.class})
 public class PlatformApplication {
 
     public static void main(String[] args) {
