@@ -48,9 +48,15 @@ function load(filename, params = {}, storeState = {}) {
     '../api/client': { ApiError: class ApiError extends Error {} },
     '../features/auth/session': { signOut: async () => {} },
     '../stores/authStore': { useAuthStore },
-    '../../src/stores/lobbyModeStore': { useLobbyModeStore: (select) => (select ? select(state) : state) },
+    '../../src/stores/lobbyModeStore': {
+      useLobbyModeStore: (select) => (select ? select(state) : state),
+      parseLobbyMode: (value) => (value === 'city' || value === 'museum' ? value : undefined),
+    },
     '../../src/stores/expeditionPreviewStore': { useExpeditionPreviewStore },
-    '../src/stores/lobbyModeStore': { useLobbyModeStore: (select) => (select ? select(state) : state) },
+    '../src/stores/lobbyModeStore': {
+      useLobbyModeStore: (select) => (select ? select(state) : state),
+      parseLobbyMode: (value) => (value === 'city' || value === 'museum' ? value : undefined),
+    },
     'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
     'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
   }).default;
@@ -317,4 +323,103 @@ test('login distinguishes invalid credentials and suppresses duplicate submits',
   assert.equal(calls, 1);
   finish();
   await Promise.all([first, duplicate]);
+});
+
+test('lobbies and archive routes apply valid deep-link mode params and ignore invalid ones', () => {
+  for (const filename of ['app/lobbies/index.tsx', 'app/archive.tsx']) {
+    for (const [param, expected] of [['museum', [{ setMode: 'museum' }]], ['city', [{ setMode: 'city' }]], ['unknown', []]]) {
+      const calls = [];
+      const state = {
+        mode: 'city',
+        refreshVersion: 0,
+        setMode: (mode) => calls.push({ setMode: mode }),
+        refreshLobbies: () => {},
+      };
+      const Route = loadModule(path.join(root, filename), {
+        'expo-router': {
+          useRouter: () => ({ push: () => {}, navigate: () => {} }),
+          useLocalSearchParams: () => ({ mode: param }),
+          useFocusEffect: () => {},
+          Redirect: 'Redirect',
+        },
+        react: {
+          ...React,
+          useEffect: (effect) => effect(),
+          useCallback: (fn) => fn,
+          useMemo: (factory) => factory(),
+          useState: (initial) => [initial, () => {}],
+        },
+        '../../src/api/client': { HttpClient: class HttpClient {}, ApiError: class ApiError extends Error {} },
+        '../../src/api/sessionClient': { getSessionClient: () => ({}) },
+        '../../src/api/lobbies': { LobbiesApi: class LobbiesApi { list() { return Promise.resolve([]); } } },
+        '../src/api/client': { HttpClient: class HttpClient {}, ApiError: class ApiError extends Error {} },
+        '../src/api/sessionClient': { getSessionClient: () => ({}) },
+        '../src/api/lobbies': { LobbiesApi: class LobbiesApi { list() { return Promise.resolve([]); } } },
+        '../../src/stores/lobbyModeStore': {
+          useLobbyModeStore: (select) => select(state),
+          parseLobbyMode: (value) => (value === 'city' || value === 'museum' ? value : undefined),
+        },
+        '../src/stores/lobbyModeStore': {
+          useLobbyModeStore: (select) => select(state),
+          parseLobbyMode: (value) => (value === 'city' || value === 'museum' ? value : undefined),
+        },
+        '../../src/stores/expeditionPreviewStore': { useExpeditionPreviewStore: () => () => {} },
+        'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
+      }).default;
+      Route();
+      assert.deepEqual(calls, expected);
+    }
+  }
+});
+
+test('parameterized play and lobby routes redirect when deep-link IDs are missing or invalid', () => {
+  const cases = [
+    ['app/play/threads.tsx', { sessionId: 'abc' }, '/lobbies'],
+    ['app/play/follow-ups.tsx', { sessionId: '0' }, '/lobbies'],
+    ['app/play/finish.tsx', {}, '/lobbies'],
+    ['app/lobbies/lobby.tsx', { lobbyId: '1.5' }, '/lobbies'],
+    ['app/lobbies/settings/[gameId].tsx', { gameId: 'not-a-number' }, '/lobbies/create'],
+  ];
+  for (const [filename, params, expectedHref] of cases) {
+    const state = {
+      mode: 'city',
+      refreshVersion: 0,
+      account: { id: 1 },
+      details: null,
+      setDetails: () => {},
+      setMode: () => {},
+      refreshLobbies: () => {},
+    };
+    const Route = loadModule(path.join(root, filename), {
+      'expo-router': {
+        useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {}, canGoBack: () => false }),
+        useLocalSearchParams: () => params,
+        useFocusEffect: () => {},
+        Redirect: 'Redirect',
+      },
+      react: {
+        ...React,
+        useEffect: () => {},
+        useCallback: (fn) => fn,
+        useMemo: (factory) => factory(),
+        useState: (initial) => [initial, () => {}],
+      },
+      '../../src/api/client': { HttpClient: class HttpClient {}, ApiError: class ApiError extends Error {} },
+      '../../src/api/sessionClient': { getSessionClient: () => ({}) },
+      '../../src/api/playSessions': { PlaySessionsApi: class PlaySessionsApi {} },
+      '../../src/api/lobbies': { LobbiesApi: class LobbiesApi {} },
+      '../../../src/api/client': { HttpClient: class HttpClient {}, ApiError: class ApiError extends Error {} },
+      '../../../src/api/sessionClient': { getSessionClient: () => ({}) },
+      '../../../src/api/games': { GamesApi: class GamesApi {} },
+      '../../../src/api/lobbies': { LobbiesApi: class LobbiesApi {} },
+      '../../src/stores/authStore': { useAuthStore: (select) => select(state) },
+      '../../src/stores/lobbyStore': { useLobbyStore: (select) => select(state) },
+      '../../src/stores/lobbyModeStore': { useLobbyModeStore: (select) => select(state) },
+      '../../../src/stores/lobbyModeStore': { useLobbyModeStore: (select) => select(state) },
+      'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
+    }).default;
+    const result = Route();
+    assert.equal(result.type, 'Redirect');
+    assert.equal(result.props.href, expectedHref);
+  }
 });

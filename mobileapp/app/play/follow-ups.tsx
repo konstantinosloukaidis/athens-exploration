@@ -9,9 +9,9 @@ import FollowUpsScreen from '../../src/features/expedition/FollowUpsScreen';
 import type { PlaySessionDetails } from '../../src/models/playSession';
 
 export default function FollowUpsRoute() {
-  const { sessionId, locationId } = useLocalSearchParams<{ sessionId: string; locationId?: string }>();
-  const id = Number(sessionId);
-  const validId = Number.isSafeInteger(id) && id > 0;
+  const { sessionId, locationId } = useLocalSearchParams<{ sessionId?: string; locationId?: string }>();
+  const id = typeof sessionId === 'string' && /^[1-9][0-9]*$/.test(sessionId) ? Number(sessionId) : undefined;
+  const validId = id !== undefined && Number.isSafeInteger(id);
   const router = useRouter();
   const { t } = useTranslation();
   const api = useMemo(() => new PlaySessionsApi(getSessionClient()), []);
@@ -40,10 +40,10 @@ export default function FollowUpsRoute() {
   }, [t]);
 
   useFocusEffect(useCallback(() => {
-    if (validId) void request(() => api.details(id));
+    if (validId && id !== undefined) void request(() => api.details(id));
   }, [validId, id, api, request]));
 
-  if (!validId) return <Redirect href="/lobbies" />;
+  if (!validId || id === undefined) return <Redirect href="/lobbies" />;
   if (session?.status === 'finished' || session?.status === 'expired' || session && !question) {
     return <Redirect href={{ pathname: destination, params: { sessionId: id } }} />;
   }

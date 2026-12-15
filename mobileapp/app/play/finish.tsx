@@ -10,9 +10,9 @@ import type { PlaySessionDetails } from '../../src/models/playSession';
 import { useLobbyModeStore } from '../../src/stores/lobbyModeStore';
 
 export default function FinishRoute() {
-  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
-  const id = Number(sessionId);
-  const validId = Number.isSafeInteger(id) && id > 0;
+  const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
+  const id = typeof sessionId === 'string' && /^[1-9][0-9]*$/.test(sessionId) ? Number(sessionId) : undefined;
+  const validId = id !== undefined && Number.isSafeInteger(id);
   const router = useRouter();
   const { t } = useTranslation();
   const api = useMemo(() => new PlaySessionsApi(getSessionClient()), []);
@@ -22,6 +22,7 @@ export default function FinishRoute() {
   const [error, setError] = useState<string>();
 
   const load = useCallback(async () => {
+    if (id === undefined) return;
     setLoading(true);
     setError(undefined);
     try {
@@ -36,10 +37,10 @@ export default function FinishRoute() {
   }, [api, id, t]);
 
   useFocusEffect(useCallback(() => {
-    if (validId) void load();
-  }, [validId, load]));
+    if (validId && id !== undefined) void load();
+  }, [validId, id, load]));
 
-  if (!validId) return <Redirect href="/lobbies" />;
+  if (!validId || id === undefined) return <Redirect href="/lobbies" />;
   if (session?.status === 'playing') {
     return <Redirect href={{ pathname: '/play/threads', params: { sessionId: id } }} />;
   }
