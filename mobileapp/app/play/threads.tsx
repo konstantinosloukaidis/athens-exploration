@@ -1,7 +1,7 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../src/api/client';
+import { formatApiError } from '../../src/api/errors';
 import { PlaySessionsApi } from '../../src/api/playSessions';
 import { getSessionClient } from '../../src/api/sessionClient';
 import ExpeditionPage from '../../src/features/expedition/ExpeditionPage';
@@ -25,9 +25,7 @@ export default function ThreadsRoute() {
     try {
       setSession(await action());
     } catch (failure) {
-      setError(failure instanceof ApiError
-        ? failure.detail || t('api.requestFailed', { status: failure.status })
-        : t('api.networkFailed'));
+      setError(formatApiError(failure, t));
     } finally {
       setLoading(false);
     }

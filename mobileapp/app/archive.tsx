@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../src/api/client';
+import { formatApiError } from '../src/api/errors';
 import { LobbiesApi } from '../src/api/lobbies';
 import { getSessionClient } from '../src/api/sessionClient';
 import ArchiveScreen from '../src/features/archive/ArchiveScreen';
@@ -34,9 +34,7 @@ export default function ArchiveRoute() {
       if (active) setLobbies(result.filter((lobby) => lobby.status === 'finished'));
     }).catch((requestError: unknown) => {
       if (!active) return;
-      setError(requestError instanceof ApiError
-        ? requestError.detail || t('api.requestFailed', { status: requestError.status })
-        : t('api.networkFailed'));
+      setError(formatApiError(requestError, t));
     }).finally(() => {
       if (active) setLoading(false);
     });

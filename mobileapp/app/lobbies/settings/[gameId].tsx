@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../../src/api/client';
+import { formatApiError } from '../../../src/api/errors';
 import { GamesApi } from '../../../src/api/games';
 import { LobbiesApi } from '../../../src/api/lobbies';
 import { getSessionClient } from '../../../src/api/sessionClient';
@@ -36,9 +36,7 @@ export default function GameSettingsRoute() {
       if (active) setGame(result);
     }).catch((requestError: unknown) => {
       if (!active) return;
-      setError(requestError instanceof ApiError
-        ? requestError.detail || t('api.requestFailed', { status: requestError.status })
-        : t('api.networkFailed'));
+      setError(formatApiError(requestError, t));
     }).finally(() => {
       if (active) setLoading(false);
     });
@@ -70,9 +68,7 @@ export default function GameSettingsRoute() {
           refreshLobbies();
           router.replace('/lobbies');
         } catch (requestError) {
-          setError(requestError instanceof ApiError
-            ? requestError.detail || t('api.requestFailed', { status: requestError.status })
-            : t('api.networkFailed'));
+          setError(formatApiError(requestError, t));
         } finally {
           setCreating(false);
         }

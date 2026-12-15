@@ -14,9 +14,10 @@ type JoinLobbyScreenProps = {
   error?: string;
   onJoin(invitationToken: string): void;
   onBack(): void;
+  onClearError?(): void;
 };
 
-export default function JoinLobbyScreen({ joining, error, onJoin, onBack }: JoinLobbyScreenProps) {
+export default function JoinLobbyScreen({ joining, error, onJoin, onBack, onClearError }: JoinLobbyScreenProps) {
   const { t } = useTranslation();
   const [invitationToken, setInvitationToken] = useState('');
 
@@ -42,7 +43,10 @@ export default function JoinLobbyScreen({ joining, error, onJoin, onBack }: Join
             hint={t('joinLobby.invitationTokenHint')}
             placeholder={t('joinLobby.invitationTokenPlaceholder')}
             value={invitationToken}
-            onChangeText={setInvitationToken}
+            onChangeText={(value) => {
+              setInvitationToken(value);
+              onClearError?.();
+            }}
             maxLength={8}
             autoCapitalize="none"
             autoCorrect={false}

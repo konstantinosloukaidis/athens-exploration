@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import PersonalLobbiesScreen from '../../src/features/lobbies/PersonalLobbiesScreen';
-import { ApiError } from '../../src/api/client';
+import { formatApiError } from '../../src/api/errors';
 import { LobbiesApi } from '../../src/api/lobbies';
 import { getSessionClient } from '../../src/api/sessionClient';
 import type { LobbySummary } from '../../src/models/lobby';
@@ -35,9 +35,7 @@ export default function PersonalLobbiesRoute() {
       if (active) setLobbies(result);
     }).catch((requestError: unknown) => {
       if (!active) return;
-      setError(requestError instanceof ApiError
-        ? requestError.detail || t('api.requestFailed', { status: requestError.status })
-        : t('api.networkFailed'));
+      setError(formatApiError(requestError, t));
     }).finally(() => {
       if (active) setLoading(false);
     });

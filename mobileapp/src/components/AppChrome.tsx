@@ -53,8 +53,12 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
       await signOut();
       setProfileVisible(false);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) setProfileVisible(false);
-      else setLogoutError('auth.logoutFailed');
+      if (error instanceof ApiError && error.status === 401) {
+        setLogoutError(undefined);
+        setProfileVisible(false);
+      } else {
+        setLogoutError(error instanceof ApiError && error.detail ? error.detail : 'auth.logoutFailed');
+      }
     } finally {
       logoutInFlight.current = false;
       setLogoutPending(false);
@@ -76,7 +80,10 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
           </View>
           <Pressable
             ref={profileToggle}
-            onPress={() => setProfileVisible((visible) => !visible)}
+            onPress={() => {
+              setLogoutError(undefined);
+              setProfileVisible((visible) => !visible);
+            }}
             onFocus={() => setProfileFocused(true)}
             onBlur={() => setProfileFocused(false)}
             accessibilityRole="button"
@@ -98,7 +105,10 @@ export default function AppChrome({ activeTab, children }: AppChromeProps) {
         email={account?.email ?? ''}
         pending={logoutPending}
         error={logoutError}
-        onDismiss={() => setProfileVisible(false)}
+        onDismiss={() => {
+          setLogoutError(undefined);
+          setProfileVisible(false);
+        }}
         onLogout={handleLogout}
       />
 
