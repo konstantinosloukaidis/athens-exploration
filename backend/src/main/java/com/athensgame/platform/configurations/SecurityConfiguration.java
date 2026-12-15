@@ -3,9 +3,12 @@ package com.athensgame.platform.configurations;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
@@ -14,6 +17,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
@@ -22,16 +26,24 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(AuthProperties.class)
+@EnableConfigurationProperties({AuthProperties.class, TestAuthBypassProperties.class})
 public class SecurityConfiguration {
 
     private static final int BCRYPT_MAX_UTF8_BYTES = 72;
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            ObjectProvider<TestAuthBypassFilter> testAuthBypassFilter,
+            TestAuthBypassProperties bypassProperties,
+            Environment environment) throws Exception {
+        if (bypassProperties.enabled() && environment.acceptsProfiles(Profiles.of("prod | production"))) {
+            throw new IllegalStateException("platform.auth.test-bypass cannot be enabled in production profiles");
+        }
+        TestAuthBypassFilter bypassFilter = testAuthBypassFilter.getIfAvailable();
         http
                 .cors(Customizer.withDefaults())
-                .csrf(Customizer.withDefaults())
+                .csrf(bypassFilter != null ? csrf -> csrf.disable() : Customizer.withDefaults())
                 .formLogin(form -> form
                         .loginPage("/api/auth/login")
                         .loginProcessingUrl("/api/auth/login")
@@ -59,6 +71,9 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                         .anyRequest().authenticated());
+        if (bypassFilter != null) {
+            http.addFilterBefore(bypassFilter, AnonymousAuthenticationFilter.class);
+        }
         return http.build();
     }
 

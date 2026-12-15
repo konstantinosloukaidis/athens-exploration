@@ -92,7 +92,7 @@ public class PreparedGame extends AuditedEntity {
     }
 
     public GameMode mode() {
-        return GameMode.valueOf(mode.name());
+        return mode.gameMode();
     }
 
     public Mode modeReference() {
