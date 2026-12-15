@@ -1,6 +1,7 @@
 package com.athensgame.platform.entities;
 
 
+import com.athensgame.platform.models.enums.GameMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -32,5 +33,9 @@ public class Mode extends AuditedEntity {
 
     public String name() {
         return name;
+    }
+
+    public GameMode gameMode() {
+        return GameMode.valueOf(name);
     }
 }

@@ -9,8 +9,8 @@ import com.athensgame.platform.entities.PreparedLocation;
 import com.athensgame.platform.entities.PreparedQuestion;
 import com.athensgame.platform.entities.PreparedThread;
 import com.athensgame.platform.models.enums.GameMode;
-import com.athensgame.platform.repositories.ModeRepository;
 import com.athensgame.platform.repositories.PreparedGameRepository;
+import com.athensgame.platform.services.lobby.GameModeResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -26,7 +26,7 @@ public class PreparedGameFixturesConfiguration {
 
     @Bean
     ApplicationRunner preparedGameFixtureInitializer(
-            PreparedGameRepository games, ModeRepository modes) {
+            PreparedGameRepository games, GameModeResolver modes) {
         return new FixtureRunner(games, modes);
     }
 
@@ -37,9 +37,9 @@ public class PreparedGameFixturesConfiguration {
         private static final String MUSEUM_TITLE = "The Archivist's Cabinet";
 
         private final PreparedGameRepository games;
-        private final ModeRepository modes;
+        private final GameModeResolver modes;
 
-        FixtureRunner(PreparedGameRepository games, ModeRepository modes) {
+        FixtureRunner(PreparedGameRepository games, GameModeResolver modes) {
             this.games = games;
             this.modes = modes;
         }
@@ -47,10 +47,8 @@ public class PreparedGameFixturesConfiguration {
         @Override
         @Transactional
         public void run(ApplicationArguments arguments) {
-            Mode city = modes.findByName(GameMode.CITY.name())
-                    .orElseThrow(() -> new IllegalStateException("Game mode CITY is missing"));
-            Mode museum = modes.findByName(GameMode.MUSEUM.name())
-                    .orElseThrow(() -> new IllegalStateException("Game mode MUSEUM is missing"));
+            Mode city = modes.of(GameMode.CITY);
+            Mode museum = modes.of(GameMode.MUSEUM);
             seedCity(city);
             seedMuseum(museum);
         }
