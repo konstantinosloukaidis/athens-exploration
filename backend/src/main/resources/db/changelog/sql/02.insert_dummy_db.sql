@@ -1,7 +1,7 @@
 INSERT INTO athens.accounts (email, password_hash)
 VALUES
-    ('user@athens.test', '$2y$10$fvTqmflj6adTRP/.hGhxJ.72JNM6WRqXnS92nTqlxuYYNzvF6Msta'),
-    ('admin@athens.test', '$2y$10$fvTqmflj6adTRP/.hGhxJ.72JNM6WRqXnS92nTqlxuYYNzvF6Msta')
+    ('user@athens.test', '$2a$10$blu384xs3qGwgDhkJ8RU..DZ20gJKKX2xN9Jkj/CbRlYxmwReKJMe'),
+    ('admin@athens.test', '$2a$10$2H3wb4YGCisxu96kRCsjceQsdlfesh0r4tNEc5HAjhM8ck3TZXthW')
 ON CONFLICT (email) DO NOTHING;
 
 INSERT INTO athens.roles (name)
